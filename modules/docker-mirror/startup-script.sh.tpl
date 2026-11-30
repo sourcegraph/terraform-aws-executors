@@ -60,7 +60,9 @@ fi
 
 # Mount the volume to /mnt/registry.
 sudo mkdir -p /mnt/registry
-echo "$${DATA_DEVICE} /mnt/registry ext4 defaults 0 2" | sudo tee -a /etc/fstab
+# nofail: if the volume is ever missing, boot without it instead of stopping
+# in emergency mode, where SSM cannot reach the instance.
+echo "$${DATA_DEVICE} /mnt/registry ext4 defaults,nofail 0 2" | sudo tee -a /etc/fstab
 sudo mount -a
 sudo chown ubuntu:ubuntu /mnt/registry
 
