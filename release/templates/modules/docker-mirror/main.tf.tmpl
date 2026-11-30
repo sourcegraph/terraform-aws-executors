@@ -129,7 +129,12 @@ resource "aws_instance" "default" {
 
   user_data_base64 = base64encode(templatefile("${path.module}/startup-script.sh.tpl", {
     cloudwatch_log_group_name = local.cloudwatch_log_group.name
+    docker_storage_volume_id  = aws_ebs_volume.docker-storage.id
   }))
+  # cloud-init only runs the startup script on an instance's first boot, so a
+  # changed script needs a new instance. The cache and the private IP live on
+  # the data volume and the network interface, which carry over.
+  user_data_replace_on_change = true
 }
 
 # Reserve a fixed disk to retain docker mirror data across rollouts.
@@ -146,6 +151,9 @@ resource "aws_volume_attachment" "docker-storage" {
   device_name = "/dev/sdh"
   volume_id   = aws_ebs_volume.docker-storage.id
   instance_id = aws_instance.default.id
+  # The registry has the volume mounted; detaching it from a running instance
+  # can hang.
+  stop_instance_before_detaching = true
 }
 
 resource "random_id" "eip" {
@@ -157,7 +165,7 @@ resource "aws_eip" "static" {
   count = var.assign_public_ip ? 1 : 0
 
   domain                    = "vpc"
-  associate_with_private_ip = var.static_ip
+  associate_with_private_ip = aws_network_interface.static.private_ip
   network_interface         = aws_network_interface.static.id
 
   tags = {
@@ -170,10 +178,11 @@ resource "random_id" "network_interface" {
   byte_length = 6
 }
 
-# Always bind the static IP address to a network interface so it's never claimed
-# by another instance.
+# The mirror's private IP lives on this network interface, not on the instance,
+# so it stays the same when the instance is replaced. AWS picks a free address
+# in the subnet unless static_ip is set.
 resource "aws_network_interface" "static" {
-  private_ips = [var.static_ip]
+  private_ips = var.static_ip != "" ? [var.static_ip] : null
   # The subnet also defines the AZ of the instance, so no need to specify it again on the instance.
   subnet_id       = var.subnet_id
   security_groups = [var.docker_mirror_access_security_group_id != "" ? var.docker_mirror_access_security_group_id : aws_security_group.default[0].id]

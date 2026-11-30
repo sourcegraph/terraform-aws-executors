@@ -3,6 +3,12 @@ variable "availability_zone" {
   description = "The availability zone to create the instance in."
 }
 
+variable "deploy_docker_mirror" {
+  type        = bool
+  default     = true
+  description = "Whether to deploy the Docker registry mirror and point the executors at it. Set to false when executors should pull straight from the public registries."
+}
+
 variable "docker_mirror_machine_ami" {
   type        = string
   default     = ""
@@ -29,8 +35,8 @@ variable "docker_mirror_disk_iops" {
 
 variable "docker_mirror_static_ip" {
   type        = string
-  default     = "10.0.1.4"
-  description = "The IP to statically assign to the instance. Should be internal."
+  default     = ""
+  description = "A private IP in the executor subnet to assign to the Docker mirror. Leave empty to let AWS pick a free one."
 }
 
 variable "docker_mirror_ssh_access_cidr_range" {
