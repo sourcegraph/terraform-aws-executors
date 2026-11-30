@@ -7,6 +7,10 @@ locals {
   // Should be split into a queue/queues metric field
   metric_queue_val = var.queue_name != "" ? var.queue_name : replace(local.queue_names, ",", "_")
 
+  # Firecracker needs KVM. Bare metal types have it; virtual types only with
+  # nested virtualization enabled at launch.
+  nested_virtualization = var.use_firecracker && length(regexall("\\.metal", var.machine_type)) == 0
+
   security_group = {
     name = var.randomize_resource_names ? "${local.prefix}executors-${random_id.security_group[0].hex}" : "${var.resource_prefix}SourcegraphExecutorsMetricsAccess"
   }
@@ -201,6 +205,13 @@ data "aws_ami" "latest_ami" {
   }
 }
 
+# Only looked up for Firecracker on a virtual type, so other deployments need
+# no ec2:DescribeInstanceTypes permission.
+data "aws_ec2_instance_type" "executor" {
+  count         = local.nested_virtualization ? 1 : 0
+  instance_type = var.machine_type
+}
+
 data "aws_ami" "ami" {
   count       = var.ami_version == "" ? 0 : 1
   most_recent = true
@@ -234,11 +245,8 @@ resource "random_id" "launch_template" {
 resource "aws_launch_template" "executor" {
   instance_type = var.machine_type
 
-  # Firecracker needs KVM. Bare metal types have it; virtual types only with
-  # nested virtualization enabled at launch (Intel C7i/M7i/R7i, C8i/M8i/R8i and
-  # their variants; other types fail to launch).
   dynamic "cpu_options" {
-    for_each = var.use_firecracker && length(regexall("\\.metal", var.machine_type)) == 0 ? [1] : []
+    for_each = local.nested_virtualization ? [1] : []
     content {
       nested_virtualization = "enabled"
     }
@@ -327,6 +335,11 @@ resource "aws_launch_template" "executor" {
     precondition {
       condition     = (var.sourcegraph_executor_proxy_password != "") != (var.sourcegraph_executor_proxy_password_secret_name != "")
       error_message = "Set exactly one of sourcegraph_executor_proxy_password or sourcegraph_executor_proxy_password_secret_name."
+    }
+
+    precondition {
+      condition     = alltrue([for instance_type in data.aws_ec2_instance_type.executor : contains(instance_type.supported_cpu_features, "nested-virtualization")])
+      error_message = "use_firecracker needs KVM, but machine_type ${var.machine_type} is not bare metal and does not support nested virtualization. Use a *.metal type, or an Intel C7i, M7i, R7i, C8i, M8i, or R8i type (or their -flex and -id variants)."
     }
   }
 

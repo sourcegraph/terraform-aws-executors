@@ -41,7 +41,7 @@ executors using Terraform.
 Firecracker (`executor_use_firecracker`, the default) needs KVM. Use either:
 
 - A bare metal type, such as the default `c5n.metal`
-- A virtual type that supports [nested virtualization](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/amazon-ec2-nested-virtualization.html), such as `m7i.2xlarge` or `c8i.4xlarge` (Intel C7i, M7i, R7i, C8i, M8i, R8i, and their variants). The module enables nested virtualization on the launch template for virtual types; other virtual types fail to launch
+- A virtual type that supports [nested virtualization](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/amazon-ec2-nested-virtualization.html), such as `m7i.2xlarge` or `c8i.4xlarge` (Intel C7i, M7i, R7i, C8i, M8i, R8i, and their variants). The module enables nested virtualization on the launch template for virtual types, and fails the plan for other virtual types. This lookup needs `ec2:DescribeInstanceTypes`
 
 ### Custom Security Group
 
