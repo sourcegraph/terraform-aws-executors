@@ -35,12 +35,14 @@ The [single-executor example](https://github.com/sourcegraph/terraform-aws-execu
 Please follow our [setup guide](https://sourcegraph.com/docs/admin/executors/deploy_executors_terraform) on how to deploy
 executors using Terraform.
 
-### Firecracker machine types
+### Machine types
+
+The default `executor_machine_type` is `m8i.2xlarge` (8 vCPU, 32 GB), running 2 jobs at a time (`executor_maximum_num_jobs`). To run more jobs at once, raise `executor_max_replicas`.
 
 Firecracker (`executor_use_firecracker`, the default) needs KVM. Use either:
 
-- A bare metal type, such as the default `c5n.metal`
-- A virtual type that supports [nested virtualization](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/amazon-ec2-nested-virtualization.html), such as `m7i.2xlarge` or `c8i.4xlarge` (Intel C7i, M7i, R7i, C8i, M8i, R8i, and their variants). The module enables nested virtualization on the launch template for virtual types, and fails the plan for other virtual types. This lookup needs `ec2:DescribeInstanceTypes`
+- A bare metal type, such as `c5n.metal`
+- A virtual type that supports [nested virtualization](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/amazon-ec2-nested-virtualization.html), such as the default `m8i.2xlarge`, or `m7i.2xlarge` or `c8i.4xlarge` (Intel C7i, M7i, R7i, C8i, M8i, R8i, and their variants). The module enables nested virtualization on the launch template for virtual types, and fails the plan for other virtual types. This lookup needs `ec2:DescribeInstanceTypes`
 
 ### Custom Security Group
 
