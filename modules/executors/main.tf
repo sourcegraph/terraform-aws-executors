@@ -11,7 +11,15 @@ locals {
     name = var.randomize_resource_names ? "${local.prefix}executors-${random_id.security_group[0].hex}" : "${var.resource_prefix}SourcegraphExecutorsMetricsAccess"
   }
   cloudwatch_log_group = {
-    name = var.randomize_resource_names ? "${local.prefix}executors-${random_id.cloudwatch_log_group[0].hex}" : null
+    # The executor AMI's CloudWatch agent ships syslog to this group; the
+    # boot-time startup script reconfigures the agent to this name (see
+    # startup-script.sh.tpl). Multiple fleets in one account/region must not
+    # share one group, so the name carries the same prefix/random suffix as the
+    # other executor resources (IAM role, launch template, ASG, ...):
+    #   - randomize_resource_names: unique per fleet via the random suffix
+    #   - resource_prefix set:      unique per fleet via the prefix
+    #   - neither:                  the legacy fixed "executors" name (single fleet)
+    name = var.randomize_resource_names ? "${local.prefix}executors-${random_id.cloudwatch_log_group[0].hex}" : (var.resource_prefix != "" ? "${local.prefix}executors" : "executors")
   }
   iam_instance_profile = {
     name = var.randomize_resource_names ? "${local.prefix}executors-${random_id.iam_instance_profile[0].hex}" : "${local.prefix}_executors"
@@ -97,6 +105,30 @@ resource "aws_iam_role_policy_attachment" "ssm" {
   policy_arn = data.aws_iam_policy.ssm.arn
 }
 
+# Lets the executor instance read the proxy password from Secrets Manager at
+# boot, and decrypt it when the secret uses a customer-managed KMS key.
+resource "aws_iam_role_policy" "secret_reader" {
+  count = var.sourcegraph_executor_proxy_password_secret_name != "" ? 1 : 0
+  name  = "${local.prefix}executors_secret_reader"
+  role  = aws_iam_role.ec2-role.name
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = concat(
+      [{
+        Effect   = "Allow"
+        Action   = "secretsmanager:GetSecretValue"
+        Resource = var.sourcegraph_executor_proxy_password_secret_name
+      }],
+      var.sourcegraph_executor_proxy_password_secret_kms_key == "" ? [] : [{
+        Effect   = "Allow"
+        Action   = "kms:Decrypt"
+        Resource = var.sourcegraph_executor_proxy_password_secret_kms_key
+      }],
+    )
+  })
+}
+
 resource "random_id" "security_group" {
   count       = var.randomize_resource_names ? 1 : 0
   byte_length = 6
@@ -137,8 +169,10 @@ resource "random_id" "cloudwatch_log_group" {
 }
 
 resource "aws_cloudwatch_log_group" "syslogs" {
-  # TODO: This is hardcoded in the executor image.
-  name              = "executors"
+  # The executor AMI's CloudWatch agent defaults to a group literally named
+  # "executors". The startup script reconfigures the agent to use this name at
+  # boot, so randomized deployments get a unique, non-colliding log group.
+  name              = local.cloudwatch_log_group.name
   retention_in_days = 7
 
   tags = {
@@ -224,6 +258,12 @@ resource "aws_launch_template" "executor" {
     security_groups = [var.metrics_access_security_group_id != "" ? var.metrics_access_security_group_id : aws_security_group.metrics_access[0].id]
   }
 
+  metadata_options {
+    http_endpoint               = "enabled"
+    http_tokens                 = "required"
+    http_put_response_hop_limit = 1
+  }
+
   monitoring {
     enabled = true
   }
@@ -245,29 +285,39 @@ resource "aws_launch_template" "executor" {
   # Render the startup script using all variables defined.
   user_data = base64encode(templatefile("${path.module}/startup-script.sh.tpl", {
     environment_variables = {
-      "EXECUTOR_DOCKER_REGISTRY_MIRROR"     = var.docker_registry_mirror
-      "DOCKER_REGISTRY_NODE_EXPORTER_URL"   = var.docker_registry_mirror_node_exporter_url
-      "SOURCEGRAPH_EXTERNAL_URL"            = var.sourcegraph_external_url
-      "SOURCEGRAPH_EXECUTOR_PROXY_PASSWORD" = var.sourcegraph_executor_proxy_password
-      "EXECUTOR_MAXIMUM_NUM_JOBS"           = var.maximum_num_jobs
-      "EXECUTOR_JOB_NUM_CPUS"               = var.job_num_cpus != "" ? var.job_num_cpus : var.firecracker_num_cpus
-      "EXECUTOR_JOB_MEMORY"                 = var.job_memory != "" ? var.job_memory : var.firecracker_memory
-      "EXECUTOR_FIRECRACKER_DISK_SPACE"     = var.firecracker_disk_space
-      "EXECUTOR_QUEUE_NAME"                 = var.queue_name
-      "EXECUTOR_QUEUE_NAMES"                = local.queue_names
-      "EXECUTOR_MAXIMUM_RUNTIME_PER_JOB"    = var.maximum_runtime_per_job
-      "EXECUTOR_NUM_TOTAL_JOBS"             = var.num_total_jobs
-      "EXECUTOR_MAX_ACTIVE_TIME"            = var.max_active_time
-      "EXECUTOR_USE_FIRECRACKER"            = var.use_firecracker
-      "EXECUTOR_DOCKER_AUTH_CONFIG"         = var.docker_auth_config
-      "PRIVATE_CA_CERTIFICATE"              = var.private_ca_cert_path != "" ? file(var.private_ca_cert_path) : ""
+      "EXECUTOR_DOCKER_REGISTRY_MIRROR"                 = var.docker_registry_mirror
+      "DOCKER_REGISTRY_NODE_EXPORTER_URL"               = var.docker_registry_mirror_node_exporter_url
+      "SOURCEGRAPH_EXTERNAL_URL"                        = var.sourcegraph_external_url
+      "SOURCEGRAPH_EXECUTOR_PROXY_PASSWORD"             = var.sourcegraph_executor_proxy_password
+      "SOURCEGRAPH_EXECUTOR_PROXY_PASSWORD_SECRET_NAME" = var.sourcegraph_executor_proxy_password_secret_name
+      "EXECUTOR_MAXIMUM_NUM_JOBS"                       = var.maximum_num_jobs
+      "EXECUTOR_JOB_NUM_CPUS"                           = var.job_num_cpus != "" ? var.job_num_cpus : var.firecracker_num_cpus
+      "EXECUTOR_JOB_MEMORY"                             = var.job_memory != "" ? var.job_memory : var.firecracker_memory
+      "EXECUTOR_FIRECRACKER_DISK_SPACE"                 = var.firecracker_disk_space
+      "EXECUTOR_QUEUE_NAME"                             = var.queue_name
+      "EXECUTOR_QUEUE_NAMES"                            = local.queue_names
+      "EXECUTOR_MAXIMUM_RUNTIME_PER_JOB"                = var.maximum_runtime_per_job
+      "EXECUTOR_NUM_TOTAL_JOBS"                         = var.num_total_jobs
+      "EXECUTOR_MAX_ACTIVE_TIME"                        = var.max_active_time
+      "EXECUTOR_USE_FIRECRACKER"                        = var.use_firecracker
+      "EXECUTOR_DOCKER_AUTH_CONFIG"                     = var.docker_auth_config
+      "PRIVATE_CA_CERTIFICATE"                          = var.private_ca_cert_path != "" ? file(var.private_ca_cert_path) : ""
+      "CLOUDWATCH_LOG_GROUP_NAME"                       = local.cloudwatch_log_group.name
     }
   }))
 
   update_default_version = true
 
+  # Instances read the secret at boot, so the policy must exist before the first one starts.
+  depends_on = [aws_iam_role_policy.secret_reader]
+
   lifecycle {
     create_before_destroy = true
+
+    precondition {
+      condition     = (var.sourcegraph_executor_proxy_password != "") != (var.sourcegraph_executor_proxy_password_secret_name != "")
+      error_message = "Set exactly one of sourcegraph_executor_proxy_password or sourcegraph_executor_proxy_password_secret_name."
+    }
   }
 
   tag_specifications {

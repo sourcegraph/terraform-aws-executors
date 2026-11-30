@@ -23,12 +23,11 @@ The [single-executor example](https://github.com/sourcegraph/terraform-aws-execu
 
 ## Requirements
 
-- [Terraform](https://www.terraform.io/) 
+- [Terraform](https://www.terraform.io/)
   - 4.1.0 and below: `~> 1.1.0`
-  - 4.2.0 and above: `>= 1.1.0, < 2.0.0`
-- [hashicorp/aws](https://registry.terraform.io/providers/hashicorp/aws) 
-  - 4.1.0 and below: `~> 3.0.0`
-  - 4.2.0 and above: `>= 3.0, < 7.3.0`
+  - 4.2.0 to 8.1.0: `>= 1.1.0, < 2.0.0`
+  - 8.2.0 and above: `>= 1.2.0, < 2.0.0`
+- [hashicorp/aws](https://registry.terraform.io/providers/hashicorp/aws): `>= 5.0, < 7.0`
 
 ## Setup
 
@@ -37,8 +36,8 @@ executors using Terraform.
 
 ### Custom Security Group
 
-By default, the Terraform module will create two security groups. One for the Docker Mirror and the other for 
-the Launch Template. To provide a custom security group instead, set the variable `security_group_id` with 
+By default, the Terraform module will create two security groups. One for the Docker Mirror and the other for
+the Launch Template. To provide a custom security group instead, set the variable `security_group_id` with
 the ID of the security group.
 
 If a custom security group is provided, the following rules need to be set
