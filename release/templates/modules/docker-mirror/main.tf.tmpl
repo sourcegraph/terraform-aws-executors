@@ -158,7 +158,7 @@ resource "aws_eip" "static" {
   count = var.assign_public_ip ? 1 : 0
 
   domain                    = "vpc"
-  associate_with_private_ip = var.static_ip
+  associate_with_private_ip = aws_network_interface.static.private_ip
   network_interface         = aws_network_interface.static.id
 
   tags = {
@@ -171,10 +171,11 @@ resource "random_id" "network_interface" {
   byte_length = 6
 }
 
-# Always bind the static IP address to a network interface so it's never claimed
-# by another instance.
+# The mirror's private IP lives on this network interface, not on the instance,
+# so it stays the same when the instance is replaced. AWS picks a free address
+# in the subnet unless static_ip is set.
 resource "aws_network_interface" "static" {
-  private_ips = [var.static_ip]
+  private_ips = var.static_ip != "" ? [var.static_ip] : null
   # The subnet also defines the AZ of the instance, so no need to specify it again on the instance.
   subnet_id       = var.subnet_id
   security_groups = [var.docker_mirror_access_security_group_id != "" ? var.docker_mirror_access_security_group_id : aws_security_group.default[0].id]
