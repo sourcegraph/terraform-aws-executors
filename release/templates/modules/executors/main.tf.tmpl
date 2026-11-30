@@ -205,10 +205,29 @@ data "aws_ami" "latest_ami" {
   }
 }
 
-# Only looked up for Firecracker on a virtual type, so other deployments need
-# no ec2:DescribeInstanceTypes permission.
+# The availability zones in this region that offer machine_type, so the plan
+# fails with a clear message instead of leaving an autoscaling group that
+# cannot launch instances.
+data "aws_ec2_instance_type_offerings" "executor" {
+  location_type = "availability-zone"
+
+  filter {
+    name   = "instance-type"
+    values = [var.machine_type]
+  }
+}
+
+data "aws_subnet" "executor" {
+  id = var.subnet_id
+}
+
+# Only looked up for Firecracker on a virtual type other than the default
+# m8i.2xlarge, which supports nested virtualization, so default deployments need
+# no ec2:DescribeInstanceTypes permission. Skipped when the type is not offered
+# in this region, where the lookup fails; the availability precondition on the
+# launch template reports that instead.
 data "aws_ec2_instance_type" "executor" {
-  count         = local.nested_virtualization ? 1 : 0
+  count         = local.nested_virtualization && var.machine_type != "m8i.2xlarge" && length(data.aws_ec2_instance_type_offerings.executor.locations) > 0 ? 1 : 0
   instance_type = var.machine_type
 }
 
@@ -338,8 +357,13 @@ resource "aws_launch_template" "executor" {
     }
 
     precondition {
+      condition     = contains(data.aws_ec2_instance_type_offerings.executor.locations, data.aws_subnet.executor.availability_zone)
+      error_message = "machine_type ${var.machine_type} is not offered in availability zone ${data.aws_subnet.executor.availability_zone}. Availability zones in this region that offer it: ${length(data.aws_ec2_instance_type_offerings.executor.locations) > 0 ? join(", ", sort(data.aws_ec2_instance_type_offerings.executor.locations)) : "none"}. Set machine_type to a type offered in that zone, or move the subnet to a zone that offers it."
+    }
+
+    precondition {
       condition     = alltrue([for instance_type in data.aws_ec2_instance_type.executor : contains(instance_type.supported_cpu_features, "nested-virtualization")])
-      error_message = "use_firecracker needs KVM, but machine_type ${var.machine_type} is not bare metal and does not support nested virtualization. Use a *.metal type, or an Intel C7i, M7i, R7i, C8i, M8i, or R8i type (or their -flex and -id variants)."
+      error_message = "use_firecracker needs KVM, but machine_type ${var.machine_type} is not bare metal and does not support nested virtualization. Use a *.metal type, or an Intel type that supports nested virtualization, such as m8i.2xlarge. See https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/amazon-ec2-nested-virtualization.html for the list."
     }
   }
 

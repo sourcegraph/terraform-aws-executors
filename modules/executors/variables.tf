@@ -23,7 +23,7 @@ variable "machine_image" {
 variable "machine_type" {
   type        = string
   default     = "m8i.2xlarge" // 8 vCPU, 32GB
-  description = "Executor node machine type. The default matches the 8 vCPU / 32 GB shape Sourcegraph Cloud runs executors on. With use_firecracker, the type must be bare metal or support nested virtualization (Intel M7i/M8i/C7i/C8i/R7i/R8i/I7i/X8i and their -flex and -id variants); the module checks this against the EC2 API at plan time and enables nested virtualization on virtual types."
+  description = "Executor node machine type. With use_firecracker, it must be bare metal or support nested virtualization. The plan fails when the type is not offered in the subnet's availability zone. See the README's Machine types section."
 }
 
 variable "ami_version" {
