@@ -7,6 +7,12 @@ module "aws-networking" {
   nat                      = var.private_networking
 }
 
+# deploy_docker_mirror added count to this module; keep existing mirrors.
+moved {
+  from = module.aws-docker-mirror
+  to   = module.aws-docker-mirror[0]
+}
+
 module "aws-docker-mirror" {
   source = "./modules/docker-mirror"
   count  = var.deploy_docker_mirror ? 1 : 0
