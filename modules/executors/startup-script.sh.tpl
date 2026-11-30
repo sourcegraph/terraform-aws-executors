@@ -29,11 +29,19 @@ if [ "$${EXECUTOR_DOCKER_REGISTRY_MIRROR}" != '' ]; then
 
   # In Firecracker mode the executor hands the mirror URL to the docker daemon
   # inside each VM. In docker mode jobs run on this host's daemon, which only
-  # knows about the mirror if its own config says so. The AMI writes
-  # {"log-driver": "journald"}; keep that and add the mirror.
+  # knows about the mirror if its own config says so. Add the mirror to
+  # whatever settings the AMI wrote, rather than replacing them.
   if [ "$${EXECUTOR_USE_FIRECRACKER}" != 'true' ]; then
-    cat <<EOF >/etc/docker/daemon.json
-{"log-driver": "journald", "registry-mirrors": ["$${EXECUTOR_DOCKER_REGISTRY_MIRROR}"]}
+    python3 - "$${EXECUTOR_DOCKER_REGISTRY_MIRROR}" <<'EOF'
+import json, os, sys
+path = "/etc/docker/daemon.json"
+config = {}
+if os.path.exists(path):
+    with open(path) as daemon_json:
+        config = json.load(daemon_json)
+config["registry-mirrors"] = [sys.argv[1]]
+with open(path, "w") as daemon_json:
+    json.dump(config, daemon_json)
 EOF
     systemctl restart docker
   fi
