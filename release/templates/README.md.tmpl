@@ -24,12 +24,11 @@ The [single-executor example](https://github.com/sourcegraph/terraform-aws-execu
 ## Requirements
 
 - [Terraform](https://www.terraform.io/)
-  - 4.1.0 and below: `~> 1.1.0`
-  - 4.2.0 to 8.1.0: `>= 1.1.0, < 2.0.0`
-  - 8.2.0 and above: `>= 1.2.0, < 2.0.0`
+  - Sourcegraph v4.2.0 to 8.1.0: `>= 1.1.0, < 2.0.0`
+  - Sourcegraph v8.2.0 and above: `>= 1.2.0, < 2.0.0`
 - [hashicorp/aws](https://registry.terraform.io/providers/hashicorp/aws)
-  - 8.2.x and below: `>= 5.0, < 7.0`
-  - 8.3.0 and above: `>= 6.33.0, < 7.0`
+  - Sourcegraph v8.2.x and below: `>= 5.0, < 7.0`
+  - Sourcegraph v8.3.0 and above: `>= 6.33.0, < 7.0`
 
 ## Setup
 
