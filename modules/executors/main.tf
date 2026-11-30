@@ -245,7 +245,7 @@ resource "aws_launch_template" "executor" {
       iops        = var.boot_disk_iops
       throughput  = var.boot_disk_throughput
       encrypted   = true
-      kms_key_id  = var.boot_disk_kms_key == "" ? null : var.boot_disk_kms_key
+      kms_key_id  = var.boot_disk_kms_key
     }
   }
 
@@ -352,7 +352,7 @@ data "aws_partition" "current" {}
 # the key operations AWS documents for EBS encryption:
 # https://docs.aws.amazon.com/autoscaling/ec2/userguide/key-policy-requirements-EBS-encryption.html
 resource "aws_kms_grant" "autoscaling_boot_disk" {
-  count             = var.boot_disk_kms_key == "" ? 0 : 1
+  count             = var.boot_disk_kms_key == null ? 0 : 1
   name              = "${local.prefix}executors_autoscaling_boot_disk"
   key_id            = var.boot_disk_kms_key
   grantee_principal = "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:role/aws-service-role/autoscaling.amazonaws.com/AWSServiceRoleForAutoScaling"

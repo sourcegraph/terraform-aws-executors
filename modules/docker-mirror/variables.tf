@@ -39,8 +39,8 @@ variable "boot_disk_size" {
 
 variable "boot_disk_kms_key" {
   type        = string
-  default     = ""
-  description = "ARN of the customer-managed KMS key that encrypts the Docker registry mirror boot disk. Leave empty to use the AWS-managed `aws/ebs` key."
+  default     = null
+  description = "ARN of the customer-managed KMS key that encrypts the Docker registry mirror boot disk. Leave unset to use the AWS-managed `aws/ebs` key."
 }
 
 variable "disk_size" {
@@ -63,8 +63,8 @@ variable "disk_throughput" {
 
 variable "disk_kms_key" {
   type        = string
-  default     = ""
-  description = "ARN of the customer-managed KMS key that encrypts the persistent Docker registry mirror disk. Leave empty to use the AWS-managed `aws/ebs` key."
+  default     = null
+  description = "ARN of the customer-managed KMS key that encrypts the persistent Docker registry mirror disk. Leave unset to use the AWS-managed `aws/ebs` key."
 }
 
 variable "static_ip" {
