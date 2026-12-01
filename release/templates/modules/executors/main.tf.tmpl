@@ -21,6 +21,8 @@ locals {
     #   - neither:                  the legacy fixed "executors" name (single fleet)
     name = var.randomize_resource_names ? "${local.prefix}executors-${random_id.cloudwatch_log_group[0].hex}" : (var.resource_prefix != "" ? "${local.prefix}executors" : "executors")
   }
+  # Shared by the IAM role and its instance profile. Without randomizing, keep
+  # the legacy name so existing deployments see no diff.
   iam_instance_profile = {
     name = var.randomize_resource_names ? "${local.prefix}executors-${random_id.iam_instance_profile[0].hex}" : "${local.prefix}_executors"
   }
@@ -51,7 +53,7 @@ locals {
 }
 
 resource "aws_iam_role" "ec2-role" {
-  name = "${local.prefix}_executors"
+  name = local.iam_instance_profile.name
   path = "/"
 
   permissions_boundary = var.permissions_boundary_arn != "" ? var.permissions_boundary_arn : ""

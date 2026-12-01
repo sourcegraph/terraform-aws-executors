@@ -11,7 +11,7 @@ variable "subnet_id" {
 variable "resource_prefix" {
   type        = string
   default     = ""
-  description = "An optional prefix to add to all resources created. To run more than one executors module in the same AWS account and region, give each a distinct prefix or set randomize_resource_names = true; otherwise the IAM role, launch template, autoscaling group, and CloudWatch log group names collide."
+  description = "An optional prefix to add to all resources created. To run more than one executors module in the same AWS account and region, give each a distinct prefix or set randomize_resource_names = true; otherwise the IAM role and instance profile, security group, autoscaling group, CloudWatch log group, and scaling alarm names collide."
 }
 
 variable "machine_image" {
