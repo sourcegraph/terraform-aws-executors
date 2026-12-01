@@ -4,7 +4,7 @@ This example uses [networking](https://registry.terraform.io/modules/sourcegraph
 
 The following variables must be supplied:
 
-- `sourcegraph_external_url`, `sourcegraph_executor_proxy_password`, `queue_name`, `metrics_environment_label`, and `instance_tag`: Analogous to the `executor_*` variables in the `single-executor` example.
+- `sourcegraph_external_url`, `sourcegraph_executor_proxy_password_secret_name`, `queue_name`, `metrics_environment_label`, and `instance_tag`: Analogous to the `executor_*` variables in the `single-executor` example.
 - `resource_prefix`: A prefix unique to each set of compute resources. This prevents collisions between two uses of the `executors` module — including the CloudWatch log group each fleet's hosts ship syslog to (the on-host agent is reconfigured at boot to match). Give each fleet a distinct `resource_prefix` (or set `randomize_resource_names = true`) so two fleets in the same account/region don't collide on a single shared log group. We recommend this value be constructed the same way `instance_tag` is constructed.
 - `randomize_resource_names`: When `true`, appends a random suffix to resource names. Either this or a distinct `resource_prefix` per fleet is required to run more than one `executors` module in the same account and region.
 - `docker_registry_mirror`: This variable is given the value `"http://${module.docker-mirror.ip_address}:5000"`, which converts the raw external IP address to an address resolvable by the executor instances.
