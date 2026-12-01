@@ -21,10 +21,16 @@ locals {
     #   - neither:                  the legacy fixed "executors" name (single fleet)
     name = var.randomize_resource_names ? "${local.prefix}executors-${random_id.cloudwatch_log_group[0].hex}" : (var.resource_prefix != "" ? "${local.prefix}executors" : "executors")
   }
-  # Shared by the IAM role and its instance profile. Without randomizing, keep
-  # the legacy name so existing deployments see no diff.
+  # Without randomizing, the IAM role and instance profile keep the legacy
+  # name so existing deployments see no diff.
   iam_instance_profile = {
     name = var.randomize_resource_names ? "${local.prefix}executors-${random_id.iam_instance_profile[0].hex}" : "${local.prefix}_executors"
+  }
+  # IAM caps role names at 64 characters. The short randomized name fits any
+  # resource_prefix up to 42 characters, which covers every prefix the legacy
+  # name allowed.
+  iam_role = {
+    name = var.randomize_resource_names ? "${var.resource_prefix != "" ? "${var.resource_prefix}-" : ""}sg-executors-${substr(random_id.iam_instance_profile[0].hex, 0, 8)}" : "${local.prefix}_executors"
   }
   launch_template = {
     name = var.randomize_resource_names ? "${local.prefix}executors-${random_id.launch_template[0].hex}" : "${local.prefix}executors"
@@ -53,7 +59,7 @@ locals {
 }
 
 resource "aws_iam_role" "ec2-role" {
-  name = local.iam_instance_profile.name
+  name = local.iam_role.name
   path = "/"
 
   permissions_boundary = var.permissions_boundary_arn != "" ? var.permissions_boundary_arn : ""
