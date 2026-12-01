@@ -20,6 +20,12 @@ locals {
   security_group = {
     name = var.randomize_resource_names ? "${local.resource_prefix}SourcegraphExecutorsDockerMirrorAccess-${random_id.security_group[0].hex}" : "SourcegraphExecutorsDockerMirrorAccess"
   }
+  # Shared by the IAM role and its instance profile. Without a prefix or
+  # randomizing, keep the legacy fixed name so existing deployments see no diff.
+  # Kept short because IAM role names allow at most 64 characters.
+  iam = {
+    name = var.randomize_resource_names ? "${local.resource_prefix}sg-executors-mirror-${random_id.iam[0].hex}" : "${local.resource_prefix}sourcegraph_executors_docker_mirror"
+  }
 
   specified_version = join("-", split(".", replace(var.ami_version, "v", "")))
 }
@@ -233,8 +239,13 @@ resource "aws_security_group" "default" {
   }
 }
 
+resource "random_id" "iam" {
+  count       = var.randomize_resource_names ? 1 : 0
+  byte_length = 6
+}
+
 resource "aws_iam_role" "ec2-role" {
-  name = "sourcegraph_executors_docker_mirror"
+  name = local.iam.name
   path = "/"
 
   permissions_boundary = var.permissions_boundary_arn != "" ? var.permissions_boundary_arn : ""
@@ -257,7 +268,7 @@ EOF
 }
 
 resource "aws_iam_instance_profile" "instance" {
-  name = "sourcegraph_executors_docker_mirror"
+  name = local.iam.name
   role = aws_iam_role.ec2-role.name
 }
 
