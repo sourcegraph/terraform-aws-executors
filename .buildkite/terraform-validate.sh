@@ -13,6 +13,7 @@ MODULES=(
   ./examples/single-executor
   ./examples/private-single-executor
   ./examples/multiple-executors
+  ./examples/ecr-pull-through-cache
 )
 
 # Ensure terraform validate has a valid region
