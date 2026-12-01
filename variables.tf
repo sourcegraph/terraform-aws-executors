@@ -59,14 +59,14 @@ variable "executor_machine_image" {
 
 variable "executor_machine_type" {
   type        = string
-  default     = "c5n.metal" // 72 vCPU, 192GB
-  description = "Executor node machine type."
+  default     = "m8i.2xlarge" // 8 vCPU, 32GB
+  description = "Executor node machine type. With use_firecracker, it must be bare metal or support nested virtualization. The plan fails when the type is not offered in the subnet's availability zone. See the README's Machine types section."
 }
 
 variable "executor_boot_disk_size" {
   type        = number
-  default     = 100 // 100GB
-  description = "Executor node disk size in GB"
+  default     = 100
+  description = "Executor node gp3 root volume size in GB. The volume does not grow on its own; changing this creates a new launch template version, and new instances expand the filesystem to fill the volume at first boot."
 }
 
 variable "executor_boot_disk_iops" {
@@ -141,7 +141,7 @@ variable "executor_maximum_runtime_per_job" {
 
 variable "executor_maximum_num_jobs" {
   type        = number
-  default     = 18
+  default     = 2
   description = "The number of jobs to run concurrently per executor instance"
 }
 
@@ -207,7 +207,7 @@ variable "executor_max_replicas" {
 
 variable "executor_jobs_per_instance_scaling" {
   type        = number
-  default     = 360
+  default     = 20
   description = "The amount of jobs a single instance should have in queue. Used for autoscaling."
 }
 
