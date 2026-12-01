@@ -2,8 +2,11 @@
 
 This example caches Docker Hub images in an
 [ECR pull through cache](https://docs.aws.amazon.com/AmazonECR/latest/userguide/pull-through-cache.html)
-instead of the [docker-mirror](../../modules/docker-mirror/) module's EC2
-instance. It uses the [root module](../../) with `deploy_docker_mirror = false`.
+instead of the
+[docker-mirror](https://registry.terraform.io/modules/sourcegraph/executors/aws/7.3.0/submodules/docker-mirror)
+module's EC2 instance. It uses the
+[root module](https://registry.terraform.io/modules/sourcegraph/executors/aws/7.3.0)
+with `deploy_docker_mirror = false`.
 
 ECR can't be set as `docker_registry_mirror`, because Docker only uses a
 mirror for Docker Hub images, at the root of the mirror's host, with no

@@ -14,7 +14,8 @@ data "aws_caller_identity" "current" {}
 # No Docker mirror: Firecracker VMs pull from ECR directly, with the token the
 # Lambda below keeps fresh.
 module "executors" {
-  source = "../../"
+  source  = "sourcegraph/executors/aws"
+  version = "7.3.0" # LATEST
 
   deploy_docker_mirror                         = false
   availability_zone                            = local.availability_zone
