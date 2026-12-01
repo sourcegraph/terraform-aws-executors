@@ -1,5 +1,8 @@
 .terraform
 plan
+terraform.tfstate
+terraform.tfstate.backup
+tfplan
 *.iml
 .idea
 .terraform.lock.hcl
