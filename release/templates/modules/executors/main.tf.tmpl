@@ -30,7 +30,7 @@ locals {
     name = var.randomize_resource_names ? "${local.prefix}executors-${random_id.launch_template[0].hex}" : "${local.prefix}executors"
   }
   autoscaling_group = {
-    name = var.randomize_resource_names && local.autoscaling ? "${local.prefix}executors-${random_id.autoscaling_group[0].hex}" : "${local.prefix}executors"
+    name = var.randomize_resource_names ? "${local.prefix}executors-${random_id.autoscaling_group[0].hex}" : "${local.prefix}executors"
   }
   cloudwatch_metric_alarm = {
     in = {
