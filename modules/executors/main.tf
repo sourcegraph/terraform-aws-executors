@@ -73,6 +73,10 @@ resource "aws_iam_role" "ec2-role" {
     ]
 }
 EOF
+
+  lifecycle {
+    create_before_destroy = true
+  }
 }
 
 resource "random_id" "iam_instance_profile" {
@@ -96,6 +100,10 @@ data "aws_iam_policy" "cloudwatch" {
 resource "aws_iam_role_policy_attachment" "cloudwatch" {
   role       = aws_iam_role.ec2-role.name
   policy_arn = data.aws_iam_policy.cloudwatch.arn
+
+  lifecycle {
+    create_before_destroy = true
+  }
 }
 
 data "aws_iam_policy" "ssm" {
@@ -105,6 +113,10 @@ data "aws_iam_policy" "ssm" {
 resource "aws_iam_role_policy_attachment" "ssm" {
   role       = aws_iam_role.ec2-role.name
   policy_arn = data.aws_iam_policy.ssm.arn
+
+  lifecycle {
+    create_before_destroy = true
+  }
 }
 
 # Lets the executor instance read the proxy password from Secrets Manager at
@@ -129,6 +141,10 @@ resource "aws_iam_role_policy" "secret_reader" {
       }],
     )
   })
+
+  lifecycle {
+    create_before_destroy = true
+  }
 }
 
 resource "random_id" "security_group" {
@@ -389,6 +405,12 @@ resource "aws_autoscaling_group" "autoscaler" {
   launch_template {
     id      = aws_launch_template.executor.id
     version = "$Latest"
+  }
+
+  # When the name changes, start the new group before deleting the old one, so
+  # the fleet keeps running executors through the upgrade.
+  lifecycle {
+    create_before_destroy = true
   }
 }
 
