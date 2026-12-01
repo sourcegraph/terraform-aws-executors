@@ -1,7 +1,7 @@
 locals {
   region                   = "us-west-2"
-  availability_zone        = "us-west-2a"
   sourcegraph_external_url = "https://sourcegraph.example.com"
+  alert_email              = "alerts@example.com"
 
   # Images are pulled as <registry>/docker-hub/<Docker Hub repository>:<tag>.
   ecr_registry      = "${data.aws_caller_identity.current.account_id}.dkr.ecr.${local.region}.amazonaws.com"
@@ -11,21 +11,23 @@ locals {
 
 data "aws_caller_identity" "current" {}
 
+# The executor proxy password (the executors.accessToken site setting), created
+# outside Terraform so it stays out of state and instance user data.
+data "aws_secretsmanager_secret" "executor_proxy_password" {
+  name = "sourcegraph-executor-proxy-password"
+}
+
 # No Docker mirror: Firecracker VMs pull from ECR directly, with the token the
 # Lambda below keeps fresh.
 module "executors" {
-  source  = "sourcegraph/executors/aws"
-  version = "7.3.0" # LATEST
+  source = "sourcegraph/executors/aws"
 
-  deploy_docker_mirror                         = false
-  availability_zone                            = local.availability_zone
-  executor_instance_tag                        = "prod"
-  executor_sourcegraph_external_url            = local.sourcegraph_external_url
-  executor_sourcegraph_executor_proxy_password = "hunter2hunter2hunter2"
-  executor_queue_names                         = ["batches", "codeintel"]
-  executor_metrics_environment_label           = "prod"
-  executor_use_firecracker                     = true
-  randomize_resource_names                     = true
+  deploy_docker_mirror                                     = false
+  executor_instance_tag                                    = "prod"
+  executor_sourcegraph_external_url                        = local.sourcegraph_external_url
+  executor_sourcegraph_executor_proxy_password_secret_name = data.aws_secretsmanager_secret.executor_proxy_password.arn
+  executor_queue_names                                     = ["batches", "batches-hooks", "codeintel"]
+  executor_metrics_environment_label                       = "prod"
 }
 
 # ECR pull through cache for Docker Hub.
@@ -45,16 +47,10 @@ resource "aws_ecr_pull_through_cache_rule" "docker_hub" {
   credential_arn        = aws_secretsmanager_secret.docker_hub.arn
 }
 
-# Settings for the repositories ECR creates on the first pull of each image.
-resource "aws_ecr_repository_creation_template" "docker_hub" {
-  prefix               = local.ecr_prefix
-  applied_for          = ["PULL_THROUGH_CACHE"]
-  image_tag_mutability = "MUTABLE"
-}
-
 # ECR tokens expire after 12 hours, and Docker in Firecracker VMs only accepts
 # static credentials. This Lambda writes a fresh token into Sourcegraph's global
-# DOCKER_AUTH_CONFIG executor secret every 6 hours.
+# DOCKER_AUTH_CONFIG executor secret every hour, so a failing run has 11 more
+# hourly runs to recover before the last token expires.
 
 # A Sourcegraph site admin access token. Set the value outside Terraform:
 #   aws secretsmanager put-secret-value --secret-id sourcegraph-executors-ecr-token-rotation \
@@ -119,6 +115,8 @@ data "archive_file" "rotation" {
   output_path = "${path.module}/.terraform/rotate_ecr_token.zip"
 }
 
+# A failed run raises, so Lambda retries it twice (its default for scheduled
+# invocations), then the alarm below emails.
 resource "aws_lambda_function" "rotation" {
   function_name    = local.ecr_rotation_name
   role             = aws_iam_role.rotation.arn
@@ -138,7 +136,7 @@ resource "aws_lambda_function" "rotation" {
 
 resource "aws_cloudwatch_event_rule" "rotation" {
   name                = local.ecr_rotation_name
-  schedule_expression = "rate(6 hours)"
+  schedule_expression = "rate(1 hour)"
 }
 
 resource "aws_cloudwatch_event_target" "rotation" {
@@ -151,6 +149,33 @@ resource "aws_lambda_permission" "rotation" {
   function_name = aws_lambda_function.rotation.function_name
   principal     = "events.amazonaws.com"
   source_arn    = aws_cloudwatch_event_rule.rotation.arn
+}
+
+# Email when a run fails, and again when it recovers. AWS emails the address a
+# confirmation link first; alerts only arrive after it's clicked.
+resource "aws_sns_topic" "rotation_alerts" {
+  name = local.ecr_rotation_name
+}
+
+resource "aws_sns_topic_subscription" "rotation_alerts_email" {
+  topic_arn = aws_sns_topic.rotation_alerts.arn
+  protocol  = "email"
+  endpoint  = local.alert_email
+}
+
+resource "aws_cloudwatch_metric_alarm" "rotation_errors" {
+  alarm_name          = local.ecr_rotation_name
+  alarm_description   = "The Lambda that refreshes Sourcegraph's ECR token for executors failed. Executor image pulls from ECR fail once the last token expires, 12 hours after the last successful run. Check the Lambda's CloudWatch logs."
+  namespace           = "AWS/Lambda"
+  metric_name         = "Errors"
+  dimensions          = { FunctionName = aws_lambda_function.rotation.function_name }
+  statistic           = "Sum"
+  period              = 3600
+  evaluation_periods  = 1
+  threshold           = 1
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  alarm_actions       = [aws_sns_topic.rotation_alerts.arn]
+  ok_actions          = [aws_sns_topic.rotation_alerts.arn]
 }
 
 output "ecr_docker_hub_prefix" {
