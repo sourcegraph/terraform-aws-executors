@@ -3,9 +3,9 @@
 This example caches Docker Hub images in an
 [ECR pull through cache](https://docs.aws.amazon.com/AmazonECR/latest/userguide/pull-through-cache.html)
 instead of the
-[docker-mirror](https://registry.terraform.io/modules/sourcegraph/executors/aws/7.3.0/submodules/docker-mirror)
+[docker-mirror](https://registry.terraform.io/modules/sourcegraph/executors/aws/latest/submodules/docker-mirror)
 module's EC2 instance. It uses the
-[root module](https://registry.terraform.io/modules/sourcegraph/executors/aws/7.3.0)
+[root module](https://registry.terraform.io/modules/sourcegraph/executors/aws/latest)
 with `deploy_docker_mirror = false`.
 
 ECR can't be set as `docker_registry_mirror`, because Docker only uses a
@@ -19,20 +19,34 @@ Sourcegraph's `DOCKER_AUTH_CONFIG` executor secret.
 - `aws_ecr_pull_through_cache_rule`: serves
   `<account>.dkr.ecr.<region>.amazonaws.com/docker-hub/<repository>:<tag>`
   from Docker Hub, caching on first pull
-- `aws_ecr_repository_creation_template`: settings for the repositories ECR
-  creates on each first pull
 - `ecr-pullthroughcache/docker-hub` secret: the Docker Hub credentials ECR
   requires for a Docker Hub upstream
-- A Lambda, run every 6 hours, that writes a fresh ECR token into the global
+- A Lambda, run every hour, that writes a fresh ECR token into the global
   `DOCKER_AUTH_CONFIG` executor secret, for both batch changes and code
   intelligence. ECR tokens expire after 12 hours, and Firecracker VMs only
   accept static credentials
-- One executor fleet for the `batches` and `codeintel` queues, without a mirror
+- A CloudWatch alarm that emails when the Lambda fails, and when it recovers
+- One executor fleet for all three queues, without a mirror
 
 ## Setup
 
-1. `terraform apply`
-2. Set the two secrets' values. They're left out of Terraform, so they stay
+1. Create the executor proxy password secret, holding the
+   `executors.accessToken` site setting. The executors read it at boot, so it
+   stays out of Terraform state and instance user data:
+
+   ```sh
+   aws secretsmanager create-secret \
+     --name sourcegraph-executor-proxy-password \
+     --secret-string '<executors.accessToken>'
+   ```
+
+2. Set `alert_email` in `main.tf`, then `terraform apply`, with the
+   permissions in the module's example IAM policy plus this example's
+   [iam-policy.json](iam-policy.json). `lambda:InvokeFunction` is only for
+   step 5
+3. Click the confirmation link AWS emails to `alert_email`; alerts only arrive
+   after that
+4. Set the two secrets' values. They're left out of Terraform, so they stay
    out of state:
 
    ```sh
@@ -44,30 +58,42 @@ Sourcegraph's `DOCKER_AUTH_CONFIG` executor secret.
      --secret-string '<sourcegraph site admin access token>'
    ```
 
-3. Run the Lambda once, instead of waiting up to 6 hours:
+5. Run the Lambda once, instead of waiting up to an hour:
 
    ```sh
    aws lambda invoke --function-name sourcegraph-executors-ecr-token-rotation /dev/stdout
    ```
 
-4. Point Sourcegraph's images at ECR in **Site admin > Configuration**, using
+6. Point Sourcegraph's images at ECR in **Site admin > Configuration**, using
    the `ecr_docker_hub_prefix` output:
 
    ```json
    {
      "executors.srcCLIImage": "<ecr_docker_hub_prefix>/sourcegraph/src-cli",
+     "executors.batcheshelperImage": "<ecr_docker_hub_prefix>/sourcegraph/batcheshelper",
      "codeIntelAutoIndexing.indexerMap": {
        "go": "<ecr_docker_hub_prefix>/sourcegraph/scip-go"
      }
    }
    ```
 
-   `executors.batcheshelperImage` defaults to Google Artifact Registry, not
-   Docker Hub, so leave it as is.
+   `batcheshelper` defaults to Google Artifact Registry, which ECR can't pull
+   through, but the same image is published to Docker Hub.
 
-5. Use the same prefix in batch specs' `container:` images, such as
+7. Use the same prefix in batch specs' `container:` images, such as
    `<ecr_docker_hub_prefix>/library/alpine:3`. Docker Hub's official images
    need the `library/` path
+
+## When a run fails
+
+- The Lambda raises on any AWS or Sourcegraph error, such as an expired
+  Sourcegraph access token. Lambda retries a failed scheduled run twice, a
+  minute or two apart
+- The alarm emails `alert_email` within the hour, and again once a run
+  succeeds
+- Each token lasts 12 hours, so pulls keep working through 11 more hourly
+  runs. After that, jobs fail to pull images until a run succeeds; rerun them
+  then
 
 ## Caveats
 
@@ -78,12 +104,9 @@ Sourcegraph's `DOCKER_AUTH_CONFIG` executor secret.
   registries' credentials to `rotate_ecr_token.py`
 - **A user's or organization's own `DOCKER_AUTH_CONFIG` secret overrides the
   global one** for their batch changes, so it needs the ECR entry too
-- **If the Lambda stops running, pulls fail** with authentication errors once
-  the last token expires. Alarm on its CloudWatch errors
-- **Don't add ECR interface VPC endpoints.** Executors block Firecracker VMs
-  from TCP to `10.0.0.0/8`, so VMs reach ECR's public endpoint, through NAT
-  when `private_networking` is on
+- **ECR interface VPC endpoints with private DNS break pulls from Firecracker
+  VMs.** VMs use the VPC's DNS, so ECR resolves to the endpoint's private IP,
+  and executors block VMs from TCP to private networks. Without the endpoints,
+  VMs reach ECR's public endpoint, through NAT when `private_networking` is on
 - **The Lambda needs to reach Sourcegraph.** If the instance is only reachable
   from a private network, add `vpc_config` to the Lambda
-- **The Terraform deploy role needs ECR, Lambda, EventBridge, and Secrets
-  Manager permissions**, beyond the repo's example `iam-policy.json`
