@@ -32,10 +32,9 @@ module "executors" {
   executor_firecracker_vpc_endpoint_ips = [for subnet in aws_vpc_endpoint.ecr_registry.subnet_configuration : subnet.ipv4]
 }
 
-# Keeps image pulls inside the VPC. With private DNS, ECR's registry hostname
+# Keep image pulls inside the VPC. With private DNS, ECR's registry hostname
 # resolves to this endpoint's IP, which is pinned so the executors can allow
-# their Firecracker VMs to reach it. Image layers come from S3, through NAT or
-# an S3 gateway endpoint.
+# their Firecracker VMs to reach it.
 resource "aws_vpc_endpoint" "ecr_registry" {
   vpc_id              = module.executors.vpc_id
   service_name        = "com.amazonaws.${local.region}.ecr.dkr"
@@ -48,6 +47,15 @@ resource "aws_vpc_endpoint" "ecr_registry" {
     subnet_id = module.executors.subnet_id
     ipv4      = cidrhost(module.executors.subnet_cidr, 250)
   }
+}
+
+# ECR serves image layers from S3. A gateway endpoint routes S3's public IPs
+# through the VPC instead of NAT, so Firecracker VMs need no allow rule.
+resource "aws_vpc_endpoint" "s3" {
+  vpc_id            = module.executors.vpc_id
+  service_name      = "com.amazonaws.${local.region}.s3"
+  vpc_endpoint_type = "Gateway"
+  route_table_ids   = [module.executors.route_table_id]
 }
 
 resource "aws_security_group" "ecr_registry_endpoint" {
