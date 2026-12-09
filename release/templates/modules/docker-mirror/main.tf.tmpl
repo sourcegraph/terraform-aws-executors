@@ -129,7 +129,12 @@ resource "aws_instance" "default" {
 
   user_data_base64 = base64encode(templatefile("${path.module}/startup-script.sh.tpl", {
     cloudwatch_log_group_name = local.cloudwatch_log_group.name
+    docker_storage_volume_id  = aws_ebs_volume.docker-storage.id
   }))
+  # cloud-init only runs the startup script on an instance's first boot, so a
+  # changed script needs a new instance. The cache and the private IP live on
+  # the data volume and the network interface, which carry over.
+  user_data_replace_on_change = true
 }
 
 # Reserve a fixed disk to retain docker mirror data across rollouts.
@@ -146,6 +151,9 @@ resource "aws_volume_attachment" "docker-storage" {
   device_name = "/dev/sdh"
   volume_id   = aws_ebs_volume.docker-storage.id
   instance_id = aws_instance.default.id
+  # The registry has the volume mounted; detaching it from a running instance
+  # can hang.
+  stop_instance_before_detaching = true
 }
 
 resource "random_id" "eip" {
