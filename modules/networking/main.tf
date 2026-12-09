@@ -43,6 +43,8 @@ resource "random_id" "vpc" {
 resource "aws_vpc" "default" {
   cidr_block                       = "10.0.0.0/16"
   assign_generated_ipv6_cidr_block = true
+  # Needed for VPC interface endpoints with private DNS, such as ECR's.
+  enable_dns_hostnames = true
 
   tags = {
     Name = local.vpc.name
