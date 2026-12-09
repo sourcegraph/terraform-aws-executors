@@ -1,13 +1,19 @@
 variable "availability_zone" {
   type        = string
   default     = ""
-  description = "The availability zone for the subnet this module creates. Ignored when subnet_id is set. Empty lets AWS choose."
+  description = "The availability zone for the subnet this module creates. Ignored when deploy_network is false. Empty lets AWS choose."
+}
+
+variable "deploy_network" {
+  type        = bool
+  default     = true
+  description = "Whether to create a VPC and subnet for the executors and Docker mirror. Set to false to run them in subnet_id instead."
 }
 
 variable "subnet_id" {
   type        = string
   default     = ""
-  description = "An existing subnet to run the executors and Docker mirror in, instead of creating a VPC and subnet. Its route table must give the instances internet access; private_networking then only decides whether they get public IPs."
+  description = "The existing subnet to run the executors and Docker mirror in when deploy_network is false; ignored otherwise. It can come from a resource in the same configuration. Its route table must give the instances internet access; private_networking then only decides whether they get public IPs."
 }
 
 variable "docker_registry_mirror" {

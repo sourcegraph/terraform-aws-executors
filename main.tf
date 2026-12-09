@@ -1,4 +1,4 @@
-# Without subnet_id, the module creates its own VPC and subnet.
+# deploy_network added count to this module; keep existing networks.
 moved {
   from = module.aws-networking
   to   = module.aws-networking[0]
@@ -6,7 +6,7 @@ moved {
 
 module "aws-networking" {
   source = "./modules/networking"
-  count  = var.subnet_id == "" ? 1 : 0
+  count  = var.deploy_network ? 1 : 0
 
   randomize_resource_names = var.randomize_resource_names
   resource_prefix          = var.executor_resource_prefix
@@ -15,14 +15,23 @@ module "aws-networking" {
 }
 
 data "aws_subnet" "existing" {
-  count = var.subnet_id != "" ? 1 : 0
+  count = var.deploy_network ? 0 : 1
   id    = var.subnet_id
+
+  lifecycle {
+    precondition {
+      condition     = var.subnet_id != ""
+      error_message = "Set subnet_id when deploy_network is false."
+    }
+  }
 }
 
 locals {
-  vpc_id      = var.subnet_id != "" ? data.aws_subnet.existing[0].vpc_id : module.aws-networking[0].vpc_id
-  subnet_id   = var.subnet_id != "" ? var.subnet_id : module.aws-networking[0].subnet_id
-  subnet_cidr = var.subnet_id != "" ? data.aws_subnet.existing[0].cidr_block : module.aws-networking[0].ip_cidr
+  vpc_id      = var.deploy_network ? module.aws-networking[0].vpc_id : data.aws_subnet.existing[0].vpc_id
+  subnet_id   = var.deploy_network ? module.aws-networking[0].subnet_id : var.subnet_id
+  subnet_cidr = var.deploy_network ? module.aws-networking[0].ip_cidr : data.aws_subnet.existing[0].cidr_block
+
+  docker_registry_mirror = var.deploy_docker_mirror ? "http://${module.aws-docker-mirror[0].private_ip}:5000" : var.docker_registry_mirror
 }
 
 # deploy_docker_mirror added count to this module; keep existing mirrors.
@@ -84,7 +93,7 @@ module "aws-executor" {
   max_replicas                                       = var.executor_max_replicas
   jobs_per_instance_scaling                          = var.executor_jobs_per_instance_scaling
   metrics_environment_label                          = var.executor_metrics_environment_label
-  docker_registry_mirror                             = var.deploy_docker_mirror ? "http://${module.aws-docker-mirror[0].private_ip}:5000" : var.docker_registry_mirror
+  docker_registry_mirror                             = local.docker_registry_mirror
   docker_registry_mirror_node_exporter_url           = var.deploy_docker_mirror ? "http://${module.aws-docker-mirror[0].private_ip}:9999" : ""
   assign_public_ip                                   = var.private_networking ? false : true
   metrics_access_security_group_id                   = var.security_group_id
