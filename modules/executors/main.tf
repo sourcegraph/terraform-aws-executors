@@ -11,6 +11,12 @@ locals {
   # nested virtualization enabled at launch.
   nested_virtualization = var.use_firecracker && length(regexall("\\.metal", var.machine_type)) == 0
 
+  # Instance types offered in the subnet's availability zone, and the ones this
+  # deployment can use there, to suggest when the plan fails.
+  zone_instance_types   = data.aws_ec2_instance_type_offerings.zone.instance_types
+  usable_instance_types = setintersection(local.zone_instance_types, data.aws_ec2_instance_types.usable.instance_types)
+  usable_families       = join(", ", sort(distinct([for instance_type in local.usable_instance_types : split(".", instance_type)[0]])))
+
   security_group = {
     name = var.randomize_resource_names ? "${local.prefix}executors-${random_id.security_group[0].hex}" : "${var.resource_prefix}SourcegraphExecutorsMetricsAccess"
   }
@@ -205,11 +211,36 @@ data "aws_ami" "latest_ami" {
   }
 }
 
-# Only looked up for Firecracker on a virtual type, so other deployments need
-# no ec2:DescribeInstanceTypes permission.
-data "aws_ec2_instance_type" "executor" {
-  count         = local.nested_virtualization ? 1 : 0
-  instance_type = var.machine_type
+data "aws_subnet" "executor" {
+  id = var.subnet_id
+}
+
+# Checked at plan time, so a type the zone doesn't offer fails the plan instead
+# of leaving an autoscaling group that never launches an instance.
+data "aws_ec2_instance_type_offerings" "zone" {
+  location_type = "availability-zone"
+
+  filter {
+    name   = "location"
+    values = [data.aws_subnet.executor.availability_zone]
+  }
+}
+
+# Instance types the executor AMI can boot on (it is x86_64 only), and, for
+# Firecracker on a virtual type, that support nested virtualization.
+data "aws_ec2_instance_types" "usable" {
+  filter {
+    name   = "processor-info.supported-architecture"
+    values = ["x86_64"]
+  }
+
+  dynamic "filter" {
+    for_each = local.nested_virtualization ? [1] : []
+    content {
+      name   = "processor-info.supported-features"
+      values = ["nested-virtualization"]
+    }
+  }
 }
 
 data "aws_ami" "ami" {
@@ -338,8 +369,13 @@ resource "aws_launch_template" "executor" {
     }
 
     precondition {
-      condition     = alltrue([for instance_type in data.aws_ec2_instance_type.executor : contains(instance_type.supported_cpu_features, "nested-virtualization")])
-      error_message = "use_firecracker needs KVM, but machine_type ${var.machine_type} is not bare metal and does not support nested virtualization. Use a *.metal type, or an Intel C7i, M7i, R7i, C8i, M8i, or R8i type (or their -flex and -id variants)."
+      condition     = contains(local.zone_instance_types, var.machine_type)
+      error_message = "machine_type ${var.machine_type} is not offered in availability zone ${data.aws_subnet.executor.availability_zone}. x86_64 instance type families offered there${local.nested_virtualization ? " that support nested virtualization, for Firecracker" : ""}: ${local.usable_families}.${local.nested_virtualization ? " Or use a *.metal type offered there." : ""}"
+    }
+
+    precondition {
+      condition     = !contains(local.zone_instance_types, var.machine_type) || contains(local.usable_instance_types, var.machine_type)
+      error_message = local.nested_virtualization ? "use_firecracker needs KVM, but machine_type ${var.machine_type} is not bare metal and does not support nested virtualization. Instance type families in availability zone ${data.aws_subnet.executor.availability_zone} that support it: ${local.usable_families}. Or use a *.metal type." : "machine_type ${var.machine_type} is not x86_64, which the executor AMI needs. x86_64 instance type families in availability zone ${data.aws_subnet.executor.availability_zone}: ${local.usable_families}."
     }
   }
 
