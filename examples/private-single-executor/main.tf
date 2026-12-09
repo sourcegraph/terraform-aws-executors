@@ -16,5 +16,6 @@ module "executors" {
   executor_sourcegraph_executor_proxy_password_secret_name = data.aws_secretsmanager_secret.executor_proxy_password.arn
   executor_queue_name                                      = "codeintel"
   executor_metrics_environment_label                       = "prod"
+  randomize_resource_names                                 = true
   private_networking                                       = true
 }
