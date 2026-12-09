@@ -18,6 +18,19 @@ This file points to sources of truth instead of copying them; keep it that way.
 Run the `.buildkite/*.sh` scripts that `pipeline.yaml` runs, from the
 repository root. `ci-checkov.sh` only runs in CI.
 
+## Examples
+
+- Source modules from the Terraform registry (`sourcegraph/executors/aws`),
+  not local paths
+- Pass the executor proxy password with
+  `*_sourcegraph_executor_proxy_password_secret_name` and a
+  `data "aws_secretsmanager_secret"` lookup, never inline, so it stays out of
+  state and user data
+- With plural `*queue_names`, list all valid queues: `batches`,
+  `batches-hooks`, `codeintel`
+- Only set variables that are required, or that make the example's point; don't
+  repeat default values
+
 ## Gotchas
 
 - Files rendered from `release/templates/**/*.tmpl` must be edited in the
