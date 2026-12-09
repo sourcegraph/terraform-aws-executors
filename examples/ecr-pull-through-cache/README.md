@@ -34,6 +34,11 @@ Sourcegraph's `DOCKER_AUTH_CONFIG` executor secret.
   ECR serves from S3
 - One executor fleet for all three queues, without a mirror
 
+The two VPC endpoints are optional. Without them, executors and their
+Firecracker VMs reach ECR's public endpoint and S3 through the subnet's NAT or
+internet gateway, using the same token, and `executor_firecracker_vpc_endpoint_ips`
+stays empty. The endpoints keep image traffic inside the VPC and off NAT.
+
 ## Setup
 
 1. Create the executor proxy password secret, holding the
