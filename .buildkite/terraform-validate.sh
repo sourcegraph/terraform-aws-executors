@@ -3,6 +3,7 @@
 set -ex
 
 cd "$(dirname "${BASH_SOURCE[0]}")"/..
+REPO_ROOT="$(pwd)"
 
 MODULES=(
   ./modules/networking
@@ -10,6 +11,11 @@ MODULES=(
   ./modules/executors
   ./modules/credentials
   .
+)
+
+# Examples source the modules from the Terraform registry, as customers do.
+# Validate copies of them against this checkout instead of the last release.
+EXAMPLES=(
   ./examples/single-executor
   ./examples/private-single-executor
   ./examples/multiple-executors
@@ -24,4 +30,15 @@ for module in "${MODULES[@]}"; do
   terraform init
   terraform validate .
   popd
+done
+
+for example in "${EXAMPLES[@]}"; do
+  copy="$(mktemp -d)"
+  cp "${example}"/*.tf "${copy}"
+  sed -i.bak -E "s#\"sourcegraph/executors/aws(//)?#\"${REPO_ROOT}/#" "${copy}"/*.tf
+  pushd "${copy}"
+  terraform init
+  terraform validate .
+  popd
+  rm -rf "${copy}"
 done

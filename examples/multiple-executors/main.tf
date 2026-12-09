@@ -10,14 +10,14 @@ data "aws_secretsmanager_secret" "executor_proxy_password" {
 }
 
 module "networking" {
-  source = "../../modules/networking"
+  source = "sourcegraph/executors/aws//modules/networking"
 
   availability_zone        = local.availability_zone
   randomize_resource_names = true
 }
 
 module "docker-mirror" {
-  source = "../../modules/docker-mirror"
+  source = "sourcegraph/executors/aws//modules/docker-mirror"
 
   vpc_id                   = module.networking.vpc_id
   subnet_id                = module.networking.subnet_id
@@ -26,7 +26,7 @@ module "docker-mirror" {
 }
 
 module "executors-codeintel" {
-  source = "../../modules/executors"
+  source = "sourcegraph/executors/aws//modules/executors"
 
   vpc_id                                          = module.networking.vpc_id
   subnet_id                                       = module.networking.subnet_id
@@ -42,7 +42,7 @@ module "executors-codeintel" {
 }
 
 module "executors-batches" {
-  source = "../../modules/executors"
+  source = "sourcegraph/executors/aws//modules/executors"
 
   vpc_id                                          = module.networking.vpc_id
   subnet_id                                       = module.networking.subnet_id

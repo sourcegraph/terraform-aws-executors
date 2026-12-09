@@ -9,7 +9,7 @@ data "aws_secretsmanager_secret" "executor_proxy_password" {
 }
 
 module "executors" {
-  source = "../../"
+  source = "sourcegraph/executors/aws"
 
   executor_instance_tag                                    = "codeintel-prod"
   executor_sourcegraph_external_url                        = "https://sourcegraph.example.com"
