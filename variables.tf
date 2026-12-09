@@ -24,13 +24,13 @@ variable "docker_mirror_boot_disk_size" {
 variable "docker_mirror_boot_disk_kms_key" {
   type        = string
   default     = ""
-  description = "ARN of the customer-managed KMS key that encrypts the Docker registry mirror boot disk. Leave empty to use the account's default EBS encryption key, which is the AWS-managed `aws/ebs` key unless the account sets a different default."
+  description = "ARN of the customer-managed KMS key that encrypts the Docker registry mirror boot disk. Leave empty to use the account's default EBS encryption key, which is the AWS-managed `aws/ebs` key unless the account sets a different default. Changing it on an existing mirror replaces the mirror instance; its cache disk is kept."
 }
 
 variable "docker_mirror_disk_kms_key" {
   type        = string
   default     = ""
-  description = "ARN of the customer-managed KMS key that encrypts the persistent Docker registry mirror disk. Leave empty to use the account's default EBS encryption key, which is the AWS-managed `aws/ebs` key unless the account sets a different default."
+  description = "ARN of the customer-managed KMS key that encrypts the persistent Docker registry mirror disk. Leave empty to use the account's default EBS encryption key, which is the AWS-managed `aws/ebs` key unless the account sets a different default. Changing it on an existing mirror replaces that disk, which empties the image cache."
 }
 
 variable "docker_mirror_disk_iops" {
