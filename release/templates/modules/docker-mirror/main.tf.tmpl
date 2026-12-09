@@ -265,11 +265,22 @@ resource "aws_iam_role" "ec2-role" {
     ]
 }
 EOF
+
+  lifecycle {
+    create_before_destroy = true
+  }
 }
 
 resource "aws_iam_instance_profile" "instance" {
   name = local.iam.name
   role = aws_iam_role.ec2-role.name
+
+  # When the name changes, move the mirror to the new profile before deleting
+  # the old one: deleting a profile that is still associated can leave the
+  # instance stuck between two associations.
+  lifecycle {
+    create_before_destroy = true
+  }
 }
 
 data "aws_iam_policy" "cloudwatch" {
@@ -279,6 +290,10 @@ data "aws_iam_policy" "cloudwatch" {
 resource "aws_iam_role_policy_attachment" "cloudwatch" {
   role       = aws_iam_role.ec2-role.name
   policy_arn = data.aws_iam_policy.cloudwatch.arn
+
+  lifecycle {
+    create_before_destroy = true
+  }
 }
 
 data "aws_iam_policy" "ssm" {
@@ -288,4 +303,8 @@ data "aws_iam_policy" "ssm" {
 resource "aws_iam_role_policy_attachment" "ssm" {
   role       = aws_iam_role.ec2-role.name
   policy_arn = data.aws_iam_policy.ssm.arn
+
+  lifecycle {
+    create_before_destroy = true
+  }
 }
