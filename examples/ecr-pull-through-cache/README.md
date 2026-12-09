@@ -30,6 +30,8 @@ Sourcegraph's `DOCKER_AUTH_CONFIG` executor secret.
   inside the VPC. Its IP is pinned, and passed to the executors as
   `executor_firecracker_vpc_endpoint_ips`, so they let their Firecracker VMs
   reach it
+- An S3 gateway endpoint on the executors' route table, for the image layers
+  ECR serves from S3
 - One executor fleet for all three queues, without a mirror
 
 ## Setup
@@ -112,8 +114,5 @@ Sourcegraph's `DOCKER_AUTH_CONFIG` executor secret.
   `executor_firecracker_vpc_endpoint_ips`.** VMs use the VPC's DNS, so with
   private DNS, ECR resolves to the endpoint's private IP, and executors block
   VMs from TCP to private networks unless the IP is listed
-- **Image layers still download from S3 through NAT or an internet gateway.**
-  Add an S3 gateway endpoint to the executors' route table to keep them in the
-  VPC too
 - **The Lambda needs to reach Sourcegraph.** If the instance is only reachable
   from a private network, add `vpc_config` to the Lambda

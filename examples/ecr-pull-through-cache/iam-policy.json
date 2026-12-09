@@ -29,6 +29,7 @@
             "Action": [
                 "ec2:CreateVpcEndpoint",
                 "ec2:DeleteVpcEndpoints",
+                "ec2:DescribePrefixLists",
                 "ec2:DescribeVpcEndpointServices",
                 "ec2:DescribeVpcEndpoints",
                 "ec2:ModifyVpcEndpoint",
