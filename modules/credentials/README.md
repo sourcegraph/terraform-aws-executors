@@ -1,8 +1,8 @@
 # Credentials module
 
-This module can be optionally used to create the IAM user policies required to configure auto-scaling of [Sourcegraph executor](https://docs.sourcegraph.com/admin/executors) in AWS.
+This module can be optionally used to create the IAM user policies required to configure auto-scaling of [Sourcegraph executor](https://sourcegraph.com/docs/admin/executors) in AWS.
 
-Auto-scaling needs the Sourcegraph `worker` service to send executor queue sizes to CloudWatch with `cloudwatch:PutMetricData`. As outlined in [how to configure auto scaling](https://docs.sourcegraph.com/admin/deploy_executors#aws), set `EXECUTOR_METRIC_AWS_NAMESPACE`, `EXECUTOR_METRIC_AWS_REGION`, and `EXECUTOR_METRIC_ENVIRONMENT_LABEL` on the `worker`, and give it AWS credentials in one of these ways.
+Auto-scaling needs the Sourcegraph `worker` service to send executor queue sizes to CloudWatch with `cloudwatch:PutMetricData`. As outlined in [how to configure auto scaling](https://sourcegraph.com/docs/self-hosted/executors/deploy-executors-terraform-aws#auto-scaling), set `EXECUTOR_METRIC_AWS_NAMESPACE`, `EXECUTOR_METRIC_AWS_REGION`, and `EXECUTOR_METRIC_ENVIRONMENT_LABEL` on the `worker`, and give it AWS credentials in one of these ways.
 
 ## Sourcegraph on AWS: use the worker's role, skip this module
 
