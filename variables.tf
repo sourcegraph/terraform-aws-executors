@@ -1,12 +1,25 @@
 variable "availability_zone" {
   type        = string
-  description = "The availability zone to create the instance in."
+  default     = ""
+  description = "The availability zone for the subnet this module creates. Ignored when subnet_id is set. Empty lets AWS choose."
+}
+
+variable "subnet_id" {
+  type        = string
+  default     = ""
+  description = "An existing subnet to run the executors and Docker mirror in, instead of creating a VPC and subnet. Its route table must give the instances internet access; private_networking then only decides whether they get public IPs."
+}
+
+variable "docker_registry_mirror" {
+  type        = string
+  default     = ""
+  description = "The URL of an existing Docker registry mirror, such as http://10.0.1.4:5000, for the executors to use. Only used when deploy_docker_mirror is false; the mirror must allow port 5000 from the executors' subnet."
 }
 
 variable "deploy_docker_mirror" {
   type        = bool
   default     = true
-  description = "Whether to deploy the Docker registry mirror and point the executors at it. Set to false when executors should pull straight from the public registries."
+  description = "Whether to deploy the Docker registry mirror and point the executors at it. Set to false when executors should use docker_registry_mirror, or pull straight from the public registries."
 }
 
 variable "docker_mirror_machine_ami" {
