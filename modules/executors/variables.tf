@@ -209,6 +209,12 @@ variable "docker_registry_mirror_node_exporter_url" {
   description = "A URL to a docker registry mirror node exporter to scrape (optional)"
 }
 
+variable "firecracker_vpc_endpoint_ips" {
+  type        = list(string)
+  default     = []
+  description = "Private IPs of VPC interface endpoints, such as ECR's, that Firecracker VMs may reach on TCP port 443. Executors block VMs from private networks, and VMs use the VPC's DNS, so endpoints with private DNS are unreachable from VMs unless listed here."
+}
+
 variable "assign_public_ip" {
   type        = bool
   default     = true

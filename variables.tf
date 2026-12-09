@@ -22,6 +22,12 @@ variable "docker_registry_mirror" {
   description = "The URL of an existing Docker registry mirror, such as http://10.0.1.4:5000, for the executors to use. Only used when deploy_docker_mirror is false; setting it with deploy_docker_mirror = true fails the plan. The mirror must allow port 5000 from the executors' subnet."
 }
 
+variable "executor_firecracker_vpc_endpoint_ips" {
+  type        = list(string)
+  default     = []
+  description = "Private IPs of VPC interface endpoints, such as ECR's, that Firecracker VMs may reach on TCP port 443. Executors block VMs from private networks, and VMs use the VPC's DNS, so endpoints with private DNS are unreachable from VMs unless listed here."
+}
+
 variable "deploy_docker_mirror" {
   type        = bool
   default     = true
