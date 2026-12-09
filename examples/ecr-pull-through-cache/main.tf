@@ -28,6 +28,39 @@ module "executors" {
   executor_sourcegraph_executor_proxy_password_secret_name = data.aws_secretsmanager_secret.executor_proxy_password.arn
   executor_queue_names                                     = ["batches", "batches-hooks", "codeintel"]
   executor_metrics_environment_label                       = "prod"
+  # Firecracker VMs pull from ECR through the endpoint below.
+  executor_firecracker_vpc_endpoint_ips = [for subnet in aws_vpc_endpoint.ecr_registry.subnet_configuration : subnet.ipv4]
+}
+
+# Keeps image pulls inside the VPC. With private DNS, ECR's registry hostname
+# resolves to this endpoint's IP, which is pinned so the executors can allow
+# their Firecracker VMs to reach it. Image layers come from S3, through NAT or
+# an S3 gateway endpoint.
+resource "aws_vpc_endpoint" "ecr_registry" {
+  vpc_id              = module.executors.vpc_id
+  service_name        = "com.amazonaws.${local.region}.ecr.dkr"
+  vpc_endpoint_type   = "Interface"
+  private_dns_enabled = true
+  security_group_ids  = [aws_security_group.ecr_registry_endpoint.id]
+  subnet_ids          = [module.executors.subnet_id]
+
+  subnet_configuration {
+    subnet_id = module.executors.subnet_id
+    ipv4      = cidrhost(module.executors.subnet_cidr, 250)
+  }
+}
+
+resource "aws_security_group" "ecr_registry_endpoint" {
+  name   = "sourcegraph-executors-ecr-registry-endpoint"
+  vpc_id = module.executors.vpc_id
+
+  ingress {
+    description = "HTTPS from the executors and their Firecracker VMs"
+    from_port   = 443
+    to_port     = 443
+    protocol    = "tcp"
+    cidr_blocks = [module.executors.subnet_cidr]
+  }
 }
 
 # ECR pull through cache for Docker Hub.

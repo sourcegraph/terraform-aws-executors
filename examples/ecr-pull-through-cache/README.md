@@ -26,6 +26,10 @@ Sourcegraph's `DOCKER_AUTH_CONFIG` executor secret.
   intelligence. ECR tokens expire after 12 hours, and Firecracker VMs only
   accept static credentials
 - A CloudWatch alarm that emails when the Lambda fails, and when it recovers
+- An ECR registry VPC interface endpoint with private DNS, so image pulls stay
+  inside the VPC. Its IP is pinned, and passed to the executors as
+  `executor_firecracker_vpc_endpoint_ips`, so they let their Firecracker VMs
+  reach it
 - One executor fleet for all three queues, without a mirror
 
 ## Setup
@@ -104,9 +108,12 @@ Sourcegraph's `DOCKER_AUTH_CONFIG` executor secret.
   registries' credentials to `rotate_ecr_token.py`
 - **A user's or organization's own `DOCKER_AUTH_CONFIG` secret overrides the
   global one** for their batch changes, so it needs the ECR entry too
-- **ECR interface VPC endpoints with private DNS break pulls from Firecracker
-  VMs.** VMs use the VPC's DNS, so ECR resolves to the endpoint's private IP,
-  and executors block VMs from TCP to private networks. Without the endpoints,
-  VMs reach ECR's public endpoint, through NAT when `private_networking` is on
+- **Every ECR interface endpoint in the VPC needs its IP in
+  `executor_firecracker_vpc_endpoint_ips`.** VMs use the VPC's DNS, so with
+  private DNS, ECR resolves to the endpoint's private IP, and executors block
+  VMs from TCP to private networks unless the IP is listed
+- **Image layers still download from S3 through NAT or an internet gateway.**
+  Add an S3 gateway endpoint to the executors' route table to keep them in the
+  VPC too
 - **The Lambda needs to reach Sourcegraph.** If the instance is only reachable
   from a private network, add `vpc_config` to the Lambda
