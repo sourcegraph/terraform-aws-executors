@@ -30,10 +30,11 @@ if [ "$${EXECUTOR_DOCKER_REGISTRY_MIRROR}" != '' ]; then
   fi
 fi
 
-# Let Firecracker VMs reach VPC interface endpoints, such as ECR's, which the
-# executor otherwise blocks along with the rest of the private networks.
-if [ "$${FIRECRACKER_VPC_ENDPOINT_IPS}" != '' ]; then
-  for IP in $${FIRECRACKER_VPC_ENDPOINT_IPS}; do
+# Let Firecracker VMs reach private HTTPS services, such as an ECR VPC
+# endpoint, which the executor otherwise blocks with the rest of the private
+# networks.
+if [ "$${FIRECRACKER_ALLOWED_HTTPS_IPS}" != '' ]; then
+  for IP in $${FIRECRACKER_ALLOWED_HTTPS_IPS}; do
     iptables -I CNI-ADMIN -p tcp -d "$${IP}" --dport 443 -j ACCEPT
   done
   iptables-save >/etc/iptables/rules.v4
