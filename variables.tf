@@ -21,6 +21,18 @@ variable "docker_mirror_boot_disk_size" {
   description = "Docker registry mirror node disk size in GB."
 }
 
+variable "docker_mirror_boot_disk_kms_key" {
+  type        = string
+  default     = ""
+  description = "Key ARN of the customer-managed KMS key that encrypts the Docker registry mirror boot disk, such as `arn:aws:kms:us-east-1:111122223333:key/<key id>`. Aliases and alias ARNs are not supported. Leave empty to use the account's default EBS encryption key, which is the AWS-managed `aws/ebs` key unless the account sets a different default. Changing it on an existing mirror replaces the mirror instance; its cache disk is kept."
+}
+
+variable "docker_mirror_disk_kms_key" {
+  type        = string
+  default     = ""
+  description = "Key ARN of the customer-managed KMS key that encrypts the persistent Docker registry mirror disk, such as `arn:aws:kms:us-east-1:111122223333:key/<key id>`. Aliases and alias ARNs are not supported. Leave empty to use the account's default EBS encryption key, which is the AWS-managed `aws/ebs` key unless the account sets a different default. Changing it on an existing mirror replaces that disk, which empties the image cache."
+}
+
 variable "docker_mirror_disk_iops" {
   type        = number
   default     = 3000
@@ -67,6 +79,12 @@ variable "executor_boot_disk_size" {
   type        = number
   default     = 100 // 100GB
   description = "Executor node disk size in GB"
+}
+
+variable "executor_boot_disk_kms_key" {
+  type        = string
+  default     = ""
+  description = "Key ARN of the customer-managed KMS key that encrypts the executor boot disks, such as `arn:aws:kms:us-east-1:111122223333:key/<key id>`. Aliases and alias ARNs are not supported. Leave empty to use the account's default EBS encryption key, which is the AWS-managed `aws/ebs` key unless the account sets a different default. The `AWSServiceRoleForAutoScaling` service-linked role is granted use of the key, so it must already exist in the account. The ARN must be known at plan time (a literal or a data source lookup, not a key created in the same apply), because the grant is conditional on it."
 }
 
 variable "executor_boot_disk_iops" {

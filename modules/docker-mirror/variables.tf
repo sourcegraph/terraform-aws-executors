@@ -37,6 +37,12 @@ variable "boot_disk_size" {
   description = "Docker registry mirror node disk size in GB."
 }
 
+variable "boot_disk_kms_key" {
+  type        = string
+  default     = ""
+  description = "Key ARN of the customer-managed KMS key that encrypts the Docker registry mirror boot disk, such as `arn:aws:kms:us-east-1:111122223333:key/<key id>`. Aliases and alias ARNs are not supported. Leave empty to use the account's default EBS encryption key, which is the AWS-managed `aws/ebs` key unless the account sets a different default. Changing it on an existing mirror replaces the mirror instance; its cache disk is kept."
+}
+
 variable "disk_size" {
   type        = number
   default     = 64
@@ -53,6 +59,12 @@ variable "disk_throughput" {
   type        = number
   default     = 125
   description = "Persistent Docker registry mirror disk throughput in MiB/s."
+}
+
+variable "disk_kms_key" {
+  type        = string
+  default     = ""
+  description = "Key ARN of the customer-managed KMS key that encrypts the persistent Docker registry mirror disk, such as `arn:aws:kms:us-east-1:111122223333:key/<key id>`. Aliases and alias ARNs are not supported. Leave empty to use the account's default EBS encryption key, which is the AWS-managed `aws/ebs` key unless the account sets a different default. Changing it on an existing mirror replaces that disk, which empties the image cache."
 }
 
 variable "static_ip" {
