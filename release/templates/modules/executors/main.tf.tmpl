@@ -21,14 +21,22 @@ locals {
     #   - neither:                  the legacy fixed "executors" name (single fleet)
     name = var.randomize_resource_names ? "${local.prefix}executors-${random_id.cloudwatch_log_group[0].hex}" : (var.resource_prefix != "" ? "${local.prefix}executors" : "executors")
   }
+  # Without randomizing, the IAM role and instance profile keep the legacy
+  # name so existing deployments see no diff.
   iam_instance_profile = {
     name = var.randomize_resource_names ? "${local.prefix}executors-${random_id.iam_instance_profile[0].hex}" : "${local.prefix}_executors"
+  }
+  # IAM caps role names at 64 characters. The short randomized name fits any
+  # resource_prefix up to 42 characters, which covers every prefix the legacy
+  # name allowed.
+  iam_role = {
+    name = var.randomize_resource_names ? "${var.resource_prefix != "" ? "${var.resource_prefix}-" : ""}sg-executors-${substr(random_id.iam_instance_profile[0].hex, 0, 8)}" : "${local.prefix}_executors"
   }
   launch_template = {
     name = var.randomize_resource_names ? "${local.prefix}executors-${random_id.launch_template[0].hex}" : "${local.prefix}executors"
   }
   autoscaling_group = {
-    name = var.randomize_resource_names && local.autoscaling ? "${local.prefix}executors-${random_id.autoscaling_group[0].hex}" : "${local.prefix}executors"
+    name = var.randomize_resource_names ? "${local.prefix}executors-${random_id.autoscaling_group[0].hex}" : "${local.prefix}executors"
   }
   cloudwatch_metric_alarm = {
     in = {
@@ -51,7 +59,7 @@ locals {
 }
 
 resource "aws_iam_role" "ec2-role" {
-  name = "${local.prefix}_executors"
+  name = local.iam_role.name
   path = "/"
 
   permissions_boundary = var.permissions_boundary_arn != "" ? var.permissions_boundary_arn : ""
@@ -71,6 +79,10 @@ resource "aws_iam_role" "ec2-role" {
     ]
 }
 EOF
+
+  lifecycle {
+    create_before_destroy = true
+  }
 }
 
 resource "random_id" "iam_instance_profile" {
@@ -94,6 +106,10 @@ data "aws_iam_policy" "cloudwatch" {
 resource "aws_iam_role_policy_attachment" "cloudwatch" {
   role       = aws_iam_role.ec2-role.name
   policy_arn = data.aws_iam_policy.cloudwatch.arn
+
+  lifecycle {
+    create_before_destroy = true
+  }
 }
 
 data "aws_iam_policy" "ssm" {
@@ -103,6 +119,10 @@ data "aws_iam_policy" "ssm" {
 resource "aws_iam_role_policy_attachment" "ssm" {
   role       = aws_iam_role.ec2-role.name
   policy_arn = data.aws_iam_policy.ssm.arn
+
+  lifecycle {
+    create_before_destroy = true
+  }
 }
 
 # Lets the executor instance read the proxy password from Secrets Manager at
@@ -127,6 +147,10 @@ resource "aws_iam_role_policy" "secret_reader" {
       }],
     )
   })
+
+  lifecycle {
+    create_before_destroy = true
+  }
 }
 
 resource "random_id" "security_group" {
