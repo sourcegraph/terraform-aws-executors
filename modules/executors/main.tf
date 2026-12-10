@@ -412,12 +412,6 @@ resource "aws_autoscaling_group" "autoscaler" {
     id      = aws_launch_template.executor.id
     version = "$Latest"
   }
-
-  # When the name changes, start the new group before deleting the old one, so
-  # the fleet keeps running executors through the upgrade.
-  lifecycle {
-    create_before_destroy = true
-  }
 }
 
 resource "random_id" "cloudwatch_metric_alarm_out" {
