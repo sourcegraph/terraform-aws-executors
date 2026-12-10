@@ -1,6 +1,6 @@
 # Terraform module for Sourcegraph executors (AWS)
 
-This repository provides a [Terraform module](https://learn.hashicorp.com/tutorials/terraform/module-use?in=terraform/modules) to provision [Sourcegraph executor](https://sourcegraph.com/docs/admin/executors) compute resources on AWS. If you are installing executors for the first time, [follow our complete setup guide](https://sourcegraph.com/docs/self-hosted/executors).
+This repository provides a [Terraform module](https://developer.hashicorp.com/terraform/tutorials/modules/module-use) to provision [Sourcegraph executor](https://sourcegraph.com/docs/admin/executors) compute resources on AWS. If you are installing executors for the first time, [follow our complete setup guide](https://sourcegraph.com/docs/self-hosted/executors).
 
 ![Infrastructure overview](https://raw.githubusercontent.com/sourcegraph/terraform-aws-executors/master/images/infrastructure.png)
 
@@ -23,7 +23,7 @@ The [single-executor example](https://github.com/sourcegraph/terraform-aws-execu
 
 ## Requirements
 
-- [Terraform](https://www.terraform.io/)
+- [Terraform](https://developer.hashicorp.com/terraform)
   - 4.1.0 and below: `~> 1.1.0`
   - 4.2.0 to 8.1.0: `>= 1.1.0, < 2.0.0`
   - 8.2.0 and above: `>= 1.2.0, < 2.0.0`
@@ -43,7 +43,7 @@ the ID of the security group.
 If a custom security group is provided, the following rules need to be set
 
 * Allows ingress access on the specified SSH CIDR range (defaults to `10.0.0.0/16`)
-* Allows ingress access to the Docker Registry on the specified HTTP CIDR range (defaults to `10.0.0.0/16`)
+* Allows ingress access to the Docker registry (port 5000) and its metrics exporter (port 9999) on the specified HTTP CIDR range (defaults to `10.0.0.0/16`)
 * Allows all outgoing network traffic
 
 ### Minimum IAM Permissions

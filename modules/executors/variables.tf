@@ -63,7 +63,7 @@ variable "preemptible_machines" {
 
 variable "instance_tag" {
   type        = string
-  description = "A label tag to add to all the executors. Can be used for filtering out the right instances in stackdriver monitoring."
+  description = "A tag, with the key executor_tag, to add to all the executors. Use it to find the executor instances, for example in the EC2 console or CloudWatch."
 }
 
 variable "ssh_access_cidr_range" {
