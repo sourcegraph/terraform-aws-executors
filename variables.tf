@@ -29,8 +29,8 @@ variable "docker_mirror_disk_iops" {
 
 variable "docker_mirror_static_ip" {
   type        = string
-  default     = "10.0.1.4"
-  description = "The IP to statically assign to the instance. Should be internal."
+  default     = ""
+  description = "A private IP in the executor subnet to assign to the Docker mirror. Leave empty to let AWS pick a free one."
 }
 
 variable "docker_mirror_ssh_access_cidr_range" {
@@ -231,7 +231,7 @@ variable "security_group_id" {
 variable "executor_docker_auth_config" {
   type        = string
   default     = ""
-  description = "If provided, this docker auth config file will be used to authorize image pulls. See [Using private registries](https://docs.sourcegraph.com/admin/deploy_executors#using-private-registries) for how to configure."
+  description = "If provided, this docker auth config file will be used to authorize image pulls. See [Using private registries](https://sourcegraph.com/docs/self-hosted/executors/private-registries) for how to configure."
   sensitive   = true
 }
 
