@@ -311,7 +311,9 @@ resource "aws_launch_template" "executor" {
   update_default_version = true
 
   # Instances read the secret at boot, so the policy must exist before the first one starts.
-  depends_on = [aws_iam_role_policy.secret_reader]
+  # Auto Scaling launches from the newest version as soon as it exists, so the
+  # grant for a new boot disk key must exist before that version does.
+  depends_on = [aws_iam_role_policy.secret_reader, aws_kms_grant.autoscaling_boot_disk]
 
   lifecycle {
     create_before_destroy = true
