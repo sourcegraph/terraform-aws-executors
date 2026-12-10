@@ -24,15 +24,23 @@ The [single-executor example](https://github.com/sourcegraph/terraform-aws-execu
 ## Requirements
 
 - [Terraform](https://www.terraform.io/)
-  - 4.1.0 and below: `~> 1.1.0`
-  - 4.2.0 to 8.1.0: `>= 1.1.0, < 2.0.0`
-  - 8.2.0 and above: `>= 1.2.0, < 2.0.0`
-- [hashicorp/aws](https://registry.terraform.io/providers/hashicorp/aws): `>= 5.0, < 7.0`
+  - Sourcegraph v4.2.0 to 8.1.0: `>= 1.1.0, < 2.0.0`
+  - Sourcegraph v8.2.0 and above: `>= 1.2.0, < 2.0.0`
+- [hashicorp/aws](https://registry.terraform.io/providers/hashicorp/aws)
+  - Sourcegraph v8.2.x and below: `>= 5.0, < 7.0`
+  - Sourcegraph v8.3.0 and above: `>= 6.33.0, < 7.0`
 
 ## Setup
 
 Please follow our [setup guide](https://sourcegraph.com/docs/admin/executors/deploy_executors_terraform) on how to deploy
 executors using Terraform.
+
+### Firecracker machine types
+
+Firecracker (`executor_use_firecracker`, the default) needs KVM. Use either:
+
+- A bare metal type, such as the default `c5n.metal`
+- A virtual type that supports [nested virtualization](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/amazon-ec2-nested-virtualization.html), such as `m7i.2xlarge` or `c8i.4xlarge` (Intel C7i, M7i, R7i, C8i, M8i, R8i, and their variants). The module enables nested virtualization on the launch template for virtual types, and fails the plan for other virtual types. This lookup needs `ec2:DescribeInstanceTypes`
 
 ### Custom Security Group
 
