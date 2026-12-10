@@ -52,11 +52,11 @@ If a custom security group is provided, the following rules need to be set
 
 ## Compatibility with Sourcegraph
 
-The **major** and **minor** versions both need to match the Sourcegraph version the executors are talking to. Patch version **don't** need to match and it's generally advised to use the latest available.
+The **major** and **minor** versions both need to match the Sourcegraph version the executors are talking to. Each module version provisions the executor AMI built for the Sourcegraph version of the same number, so the patch version is best matched too; it is not required.
 For example:
 
 | **Sourcegraph version** | **Terraform module version** |
 | ----------------------- | ---------------------------- |
-| 3.37.0                  | 3.37.\*                      |
-| 3.37.3                  | 3.37.\*                      |
-| 3.38.0                  | 3.38.\*                      |
+| 8.1.0                   | 8.1.\*                       |
+| 8.1.2                   | 8.1.\*                       |
+| 8.2.0                   | 8.2.\*                       |
