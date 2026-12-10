@@ -58,7 +58,7 @@ variable "boot_disk_throughput" {
 variable "boot_disk_kms_key" {
   type        = string
   default     = ""
-  description = "ARN of the customer-managed KMS key that encrypts the executor boot disks. Leave empty to use the account's default EBS encryption key, which is the AWS-managed `aws/ebs` key unless the account sets a different default. The `AWSServiceRoleForAutoScaling` service-linked role is granted use of the key, so it must already exist in the account. The ARN must be known at plan time (a literal or a data source lookup, not a key created in the same apply), because the grant is conditional on it."
+  description = "Key ARN of the customer-managed KMS key that encrypts the executor boot disks, such as `arn:aws:kms:us-east-1:111122223333:key/<key id>`. Aliases and alias ARNs are not supported. Leave empty to use the account's default EBS encryption key, which is the AWS-managed `aws/ebs` key unless the account sets a different default. The `AWSServiceRoleForAutoScaling` service-linked role is granted use of the key, so it must already exist in the account. The ARN must be known at plan time (a literal or a data source lookup, not a key created in the same apply), because the grant is conditional on it."
 }
 
 variable "preemptible_machines" {
