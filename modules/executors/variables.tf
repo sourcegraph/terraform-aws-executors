@@ -63,7 +63,7 @@ variable "preemptible_machines" {
 
 variable "instance_tag" {
   type        = string
-  description = "A label tag to add to all the executors. Can be used for filtering out the right instances in stackdriver monitoring."
+  description = "A tag, with the key executor_tag, to add to all the executors. Use it to find the executor instances, for example in the EC2 console or CloudWatch."
 }
 
 variable "ssh_access_cidr_range" {
@@ -230,7 +230,7 @@ variable "metrics_access_security_group_id" {
 variable "docker_auth_config" {
   type        = string
   default     = ""
-  description = "If provided, this docker auth config file will be used to authorize image pulls. See [Using private registries](https://docs.sourcegraph.com/admin/deploy_executors#using-private-registries) for how to configure."
+  description = "If provided, this docker auth config file will be used to authorize image pulls. See [Use private container registries](https://sourcegraph.com/docs/self-hosted/executors/private-registries) for how to configure."
   sensitive   = true
 }
 

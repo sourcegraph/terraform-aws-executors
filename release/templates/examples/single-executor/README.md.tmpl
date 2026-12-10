@@ -4,12 +4,12 @@ This example uses the [root module](https://registry.terraform.io/modules/source
 
 The following variables must be supplied:
 
-**Note**: these variables must be set in tandem with changes to the target [Sourcegraph deployment](https://docs.sourcegraph.com/admin/deploy_executors).
+**Note**: these variables must be set in tandem with changes to the target [Sourcegraph deployment](https://sourcegraph.com/docs/admin/executors#setting-up-executors).
 
 - `executor_sourcegraph_external_url`: The URL from which the target Sourcegraph instance is accessible from the executor instances.
-- `executor_sourcegraph_executor_proxy_password`: The shared executor password defined in Sourcegraph. The value must be the same as the `executors.accessToken` site setting described in [Configuring executors and instance communication](https://docs.sourcegraph.com/admin/deploy_executors#configuring-executors-and-instance-communication).
+- `executor_sourcegraph_executor_proxy_password_secret_name`: The ARN of an AWS Secrets Manager secret holding the shared executor password defined in Sourcegraph, so the password stays out of Terraform state and instance user data. Create the secret outside Terraform first. Its value must be the same as the `executors.accessToken` site setting described in [Setting up executors](https://sourcegraph.com/docs/admin/executors#setting-up-executors).
 - `executor_queue_name`: The name of the target queue to process (e.g., `codeintel`, `batches`).
-- `executor_metrics_environment_label`: The name of the target environment (e.g., `staging`, `prod`). This value must be the same as the `EXECUTOR_METRIC_ENVIRONMENT_LABEL` environment variable as described in [Configuring auto scaling](https://docs.sourcegraph.com/admin/deploy_executors#aws).
-- `executor_instance_tag`: Compute instances are tagged by this value by the key `executor_tag`. We recommend this value take the form `{executor_queue_name}-{executor_metrics_environment_label}`. This value must be the same as `INSTANCE_TAG` as described in [Configuring observability](https://docs.sourcegraph.com/admin/deploy_executors#aws-1).
+- `executor_metrics_environment_label`: The name of the target environment (e.g., `staging`, `prod`). This value must be the same as the `EXECUTOR_METRIC_ENVIRONMENT_LABEL` environment variable as described in [Configuring auto scaling](https://sourcegraph.com/docs/self-hosted/executors/deploy-executors-terraform-aws#configuring-the-sourcegraph-instance).
+- `executor_instance_tag`: Compute instances are tagged by this value by the key `executor_tag`. We recommend this value take the form `{executor_queue_name}-{executor_metrics_environment_label}`. Use it to find the executor instances in monitoring, as described in [Basic Definition](https://sourcegraph.com/docs/self-hosted/executors/deploy-executors-terraform-aws#basic-definition).
 
 All of this module's variables are defined in [variables.tf](https://github.com/sourcegraph/terraform-aws-executors/blob/v{{ .Release.Version }}/variables.tf).

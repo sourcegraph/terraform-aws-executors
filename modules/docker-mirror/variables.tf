@@ -81,7 +81,7 @@ variable "http_metrics_access_cidr_range" {
 
 variable "instance_tag_prefix" {
   type        = string
-  description = "A label tag to add to all the machines; can be used for filtering out the right instances in stackdriver monitoring and in Prometheus instance discovery."
+  description = "A prefix for the mirror's executor_tag tag, which is set to <prefix>-docker-mirror. Use it to find the mirror instance, for example in the EC2 console or CloudWatch."
 }
 
 variable "assign_public_ip" {
