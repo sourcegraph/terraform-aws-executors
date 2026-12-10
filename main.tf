@@ -95,6 +95,7 @@ module "aws-executor" {
   metrics_environment_label                          = var.executor_metrics_environment_label
   docker_registry_mirror                             = local.docker_registry_mirror
   docker_registry_mirror_node_exporter_url           = var.deploy_docker_mirror ? "http://${module.aws-docker-mirror[0].private_ip}:9999" : ""
+  firecracker_allowed_https_ips                      = var.executor_firecracker_allowed_https_ips
   assign_public_ip                                   = var.private_networking ? false : true
   metrics_access_security_group_id                   = var.security_group_id
   docker_auth_config                                 = var.executor_docker_auth_config

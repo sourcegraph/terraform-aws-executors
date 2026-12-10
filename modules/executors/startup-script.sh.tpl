@@ -30,6 +30,16 @@ if [ "$${EXECUTOR_DOCKER_REGISTRY_MIRROR}" != '' ]; then
   fi
 fi
 
+# Let Firecracker VMs reach private HTTPS services, such as an ECR VPC
+# endpoint, which the executor otherwise blocks with the rest of the private
+# networks.
+if [ "$${FIRECRACKER_ALLOWED_HTTPS_IPS}" != '' ]; then
+  for IP in $${FIRECRACKER_ALLOWED_HTTPS_IPS}; do
+    iptables -I CNI-ADMIN -p tcp -d "$${IP}" --dport 443 -j ACCEPT
+  done
+  iptables-save >/etc/iptables/rules.v4
+fi
+
 if [ "$${PRIVATE_CA_CERTIFICATE}" != '' ]; then
   echo "$${PRIVATE_CA_CERTIFICATE}" > /etc/ssl/certs/private_ca_cert.pem
 fi

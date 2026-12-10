@@ -17,3 +17,8 @@ output "nat_ip" {
   value       = var.nat == true ? [aws_eip.nat.0.public_ip] : []
   description = "The list of NAT router address when executors should not get public IPs."
 }
+
+output "route_table_id" {
+  value       = var.nat == true ? aws_route_table.private.0.id : aws_route_table.public.id
+  description = "The route table of the subnet the VMs run in, such as for adding gateway VPC endpoints."
+}

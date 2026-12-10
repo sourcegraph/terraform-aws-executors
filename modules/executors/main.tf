@@ -311,6 +311,7 @@ resource "aws_launch_template" "executor" {
     environment_variables = {
       "EXECUTOR_DOCKER_REGISTRY_MIRROR"                 = var.docker_registry_mirror
       "DOCKER_REGISTRY_NODE_EXPORTER_URL"               = var.docker_registry_mirror_node_exporter_url
+      "FIRECRACKER_ALLOWED_HTTPS_IPS"                   = join(" ", var.firecracker_allowed_https_ips)
       "SOURCEGRAPH_EXTERNAL_URL"                        = var.sourcegraph_external_url
       "SOURCEGRAPH_EXECUTOR_PROXY_PASSWORD"             = var.sourcegraph_executor_proxy_password
       "SOURCEGRAPH_EXECUTOR_PROXY_PASSWORD_SECRET_NAME" = var.sourcegraph_executor_proxy_password_secret_name
