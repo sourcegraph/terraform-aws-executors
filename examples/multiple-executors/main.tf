@@ -28,7 +28,7 @@ module "executors-codeintel" {
   subnet_id                           = module.networking.subnet_id
   resource_prefix                     = "codeintel-prod"
   instance_tag                        = "codeintel-prod"
-  sourcegraph_external_url            = "https://sourcegraph.acme.com"
+  sourcegraph_external_url            = "https://sourcegraph.example.com"
   sourcegraph_executor_proxy_password = "hunter2"
   queue_name                          = "codeintel"
   metrics_environment_label           = "prod"
@@ -45,7 +45,7 @@ module "executors-batches" {
   subnet_id                           = module.networking.subnet_id
   resource_prefix                     = "batches-prod"
   instance_tag                        = "batches-prod"
-  sourcegraph_external_url            = "https://sourcegraph.acme.com"
+  sourcegraph_external_url            = "https://sourcegraph.example.com"
   sourcegraph_executor_proxy_password = "hunter2"
   queue_name                          = "batches"
   metrics_environment_label           = "prod"

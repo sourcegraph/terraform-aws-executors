@@ -46,9 +46,9 @@ If a custom security group is provided, the following rules need to be set
 * Allows ingress access to the Docker Registry on the specified HTTP CIDR range (defaults to `10.0.0.0/16`)
 * Allows all outgoing network traffic
 
-### Minumum IAM Permissions
+### Minimum IAM Permissions
 
-An example `iam-policy.json` is provided to demonstrate the minimal permissions required to deploy and destroy an executor Terraform module. Replace all instances of `AWS_ACCOUNT_ID` in the JSON file with the account ID you wish to deploy your executors into.
+`examples/iam-policy/iam-policy.json` is an example IAM policy with the permissions Terraform needs to deploy, update, and destroy every module in this repository, with every optional feature turned on: autoscaling, NAT, the credentials module, customer-managed KMS keys, and Firecracker on virtual instance types. Remove the statements for features you do not use. It is not scoped to resource ARNs, because resource names change with `resource_prefix` and `randomize_resource_names`.
 
 ## Compatibility with Sourcegraph
 
