@@ -55,6 +55,7 @@ module "aws-executor" {
   job_num_cpus                                       = var.executor_job_num_cpus != "" ? var.executor_job_num_cpus : var.executor_firecracker_num_cpus
   job_memory                                         = var.executor_job_memory != "" ? var.executor_job_memory : var.executor_firecracker_memory
   firecracker_disk_space                             = var.executor_firecracker_disk_space
+  firecracker_allowed_private_destinations           = var.executor_firecracker_allowed_private_destinations
   min_replicas                                       = var.executor_min_replicas
   max_replicas                                       = var.executor_max_replicas
   jobs_per_instance_scaling                          = var.executor_jobs_per_instance_scaling

@@ -187,6 +187,15 @@ variable "executor_firecracker_disk_space" {
   description = "The amount of disk space to give to each firecracker VM"
 }
 
+variable "executor_firecracker_allowed_private_destinations" {
+  type = list(object({
+    cidr  = string
+    ports = list(number)
+  }))
+  default     = []
+  description = "Private CIDRs and TCP ports that Firecracker VMs may reach, such as a Sourcegraph frontend on a private IP. See the executors module's firecracker_allowed_private_destinations."
+}
+
 variable "executor_use_firecracker" {
   type        = bool
   default     = true
