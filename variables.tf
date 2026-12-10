@@ -262,7 +262,7 @@ variable "security_group_id" {
 variable "executor_docker_auth_config" {
   type        = string
   default     = ""
-  description = "If provided, this docker auth config file will be used to authorize image pulls. See [Using private registries](https://sourcegraph.com/docs/self-hosted/executors/private-registries) for how to configure."
+  description = "If provided, this docker auth config file will be used to authorize image pulls. See [Use private container registries](https://sourcegraph.com/docs/self-hosted/executors/private-registries) for how to configure."
   sensitive   = true
 }
 

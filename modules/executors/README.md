@@ -1,6 +1,6 @@
 # Executors module
 
-This module provides the resources to provision [Sourcegraph executor](https://docs.sourcegraph.com/admin/executors) compute resources on AWS. For a high-level overview of the resources deployed by this module, see the [root module](https://registry.terraform.io/modules/sourcegraph/executors/aws/7.3.0). This module includes the following resources:
+This module provides the resources to provision [Sourcegraph executor](https://sourcegraph.com/docs/admin/executors) compute resources on AWS. For a high-level overview of the resources deployed by this module, see the [root module](https://registry.terraform.io/modules/sourcegraph/executors/aws/7.3.0). This module includes the following resources:
 
 - AWS launch template
 - AWS autoscaler and autoscaling policy
