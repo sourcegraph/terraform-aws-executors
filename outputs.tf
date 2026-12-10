@@ -11,6 +11,13 @@ output "vpc_id" {
 output "subnet_id" {
   value       = local.subnet_id
   description = "The subnet the executors run in, such as for another executor fleet with deploy_network = false."
+
+  # Otherwise a subnet_id without deploy_network = false is silently ignored,
+  # and the module creates a new VPC.
+  precondition {
+    condition     = !var.deploy_network || var.subnet_id == ""
+    error_message = "subnet_id is only used when deploy_network is false. Set deploy_network = false to run in subnet_id, or remove subnet_id to create a new network."
+  }
 }
 
 output "subnet_cidr" {

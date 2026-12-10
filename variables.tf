@@ -13,7 +13,7 @@ variable "deploy_network" {
 variable "subnet_id" {
   type        = string
   default     = ""
-  description = "The existing subnet to run the executors and Docker mirror in when deploy_network is false; ignored otherwise. It can come from a resource in the same configuration. Its route table must give the instances internet access; private_networking then only decides whether they get public IPs."
+  description = "The existing subnet to run the executors and Docker mirror in when deploy_network is false; setting it with deploy_network = true fails the plan. It can come from a resource in the same configuration. Its route table must give the instances internet access; private_networking then only decides whether they get public IPs."
 }
 
 variable "docker_registry_mirror" {
