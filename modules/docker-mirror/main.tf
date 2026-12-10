@@ -135,6 +135,15 @@ resource "aws_instance" "default" {
   # changed script needs a new instance. The cache and the private IP live on
   # the data volume and the network interface, which carry over.
   user_data_replace_on_change = true
+
+  lifecycle {
+    # A new cache volume has a new ID, so the startup script that mounts it
+    # changes too. That ID is unknown until the volume exists, so
+    # user_data_replace_on_change can't see it at plan time, and the apply fails
+    # halfway with "Provider produced inconsistent final plan". Replace the
+    # instance whenever the volume is replaced, but not when it is only resized.
+    replace_triggered_by = [aws_ebs_volume.docker-storage.id]
+  }
 }
 
 # Reserve a fixed disk to retain docker mirror data across rollouts.
