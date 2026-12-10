@@ -5,8 +5,9 @@ terraform {
       version = ">= 2.0, < 3.0"
     }
     aws = {
-      source  = "hashicorp/aws"
-      version = ">= 5.0, < 7.0"
+      source = "hashicorp/aws"
+      # 5.76.0 added the python3.13 Lambda runtime.
+      version = ">= 5.76.0, < 7.0"
     }
   }
 }
