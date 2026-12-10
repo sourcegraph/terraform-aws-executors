@@ -19,7 +19,7 @@ variable "subnet_id" {
 variable "docker_registry_mirror" {
   type        = string
   default     = ""
-  description = "The URL of an existing Docker registry mirror, such as http://10.0.1.4:5000, for the executors to use. Only used when deploy_docker_mirror is false; the mirror must allow port 5000 from the executors' subnet."
+  description = "The URL of an existing Docker registry mirror, such as http://10.0.1.4:5000, for the executors to use. Only used when deploy_docker_mirror is false; setting it with deploy_docker_mirror = true fails the plan. The mirror must allow port 5000 from the executors' subnet."
 }
 
 variable "deploy_docker_mirror" {
