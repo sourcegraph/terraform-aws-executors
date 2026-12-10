@@ -22,9 +22,11 @@ locals {
   }
   # Shared by the IAM role and its instance profile. Without a prefix or
   # randomizing, keep the legacy fixed name so existing deployments see no diff.
-  # Kept short because IAM role names allow at most 64 characters.
+  # Kept short because IAM role names allow at most 64 characters: these fit a
+  # resource_prefix of up to 44 characters, more than the executors module's
+  # role name allows.
   iam = {
-    name = var.randomize_resource_names ? "${local.resource_prefix}sg-executors-mirror-${random_id.iam[0].hex}" : "${local.resource_prefix}sourcegraph_executors_docker_mirror"
+    name = var.randomize_resource_names ? "${local.resource_prefix}sg-mirror-${substr(random_id.iam[0].hex, 0, 8)}" : local.resource_prefix == "" ? "sourcegraph_executors_docker_mirror" : "${local.resource_prefix}sg-executors-mirror"
   }
 
   specified_version = join("-", split(".", replace(var.ami_version, "v", "")))
