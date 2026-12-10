@@ -29,7 +29,7 @@ module "executors" {
   executor_queue_names                                     = ["batches", "batches-hooks", "codeintel"]
   executor_metrics_environment_label                       = "prod"
   # Firecracker VMs pull from ECR through the endpoint below.
-  executor_firecracker_vpc_endpoint_ips = [for subnet in aws_vpc_endpoint.ecr_registry.subnet_configuration : subnet.ipv4]
+  executor_firecracker_allowed_https_ips = [for subnet in aws_vpc_endpoint.ecr_registry.subnet_configuration : subnet.ipv4]
 }
 
 # Keep image pulls inside the VPC. With private DNS, ECR's registry hostname
