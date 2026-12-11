@@ -20,6 +20,14 @@ locals {
   security_group = {
     name = var.randomize_resource_names ? "${local.resource_prefix}SourcegraphExecutorsDockerMirrorAccess-${random_id.security_group[0].hex}" : "SourcegraphExecutorsDockerMirrorAccess"
   }
+  # Shared by the IAM role and its instance profile. Without a prefix or
+  # randomizing, keep the legacy fixed name so existing deployments see no diff.
+  # Kept short because IAM role names allow at most 64 characters: these fit a
+  # resource_prefix of up to 44 characters, more than the executors module's
+  # role name allows.
+  iam = {
+    name = var.randomize_resource_names ? "${local.resource_prefix}sg-mirror-${substr(random_id.iam[0].hex, 0, 8)}" : local.resource_prefix == "" ? "sourcegraph_executors_docker_mirror" : "${local.resource_prefix}sg-executors-mirror"
+  }
 
   specified_version = join("-", split(".", replace(var.ami_version, "v", "")))
 }
@@ -233,8 +241,13 @@ resource "aws_security_group" "default" {
   }
 }
 
+resource "random_id" "iam" {
+  count       = var.randomize_resource_names ? 1 : 0
+  byte_length = 6
+}
+
 resource "aws_iam_role" "ec2-role" {
-  name = "sourcegraph_executors_docker_mirror"
+  name = local.iam.name
   path = "/"
 
   permissions_boundary = var.permissions_boundary_arn != "" ? var.permissions_boundary_arn : ""
@@ -254,11 +267,22 @@ resource "aws_iam_role" "ec2-role" {
     ]
 }
 EOF
+
+  lifecycle {
+    create_before_destroy = true
+  }
 }
 
 resource "aws_iam_instance_profile" "instance" {
-  name = "sourcegraph_executors_docker_mirror"
+  name = local.iam.name
   role = aws_iam_role.ec2-role.name
+
+  # When the name changes, move the mirror to the new profile before deleting
+  # the old one: deleting a profile that is still associated can leave the
+  # instance stuck between two associations.
+  lifecycle {
+    create_before_destroy = true
+  }
 }
 
 data "aws_iam_policy" "cloudwatch" {
@@ -268,6 +292,10 @@ data "aws_iam_policy" "cloudwatch" {
 resource "aws_iam_role_policy_attachment" "cloudwatch" {
   role       = aws_iam_role.ec2-role.name
   policy_arn = data.aws_iam_policy.cloudwatch.arn
+
+  lifecycle {
+    create_before_destroy = true
+  }
 }
 
 data "aws_iam_policy" "ssm" {
@@ -277,4 +305,8 @@ data "aws_iam_policy" "ssm" {
 resource "aws_iam_role_policy_attachment" "ssm" {
   role       = aws_iam_role.ec2-role.name
   policy_arn = data.aws_iam_policy.ssm.arn
+
+  lifecycle {
+    create_before_destroy = true
+  }
 }
