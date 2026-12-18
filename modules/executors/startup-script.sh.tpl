@@ -96,15 +96,15 @@ EXECUTOR_MAX_ACTIVE_TIME="$${EXECUTOR_MAX_ACTIVE_TIME}"
 EXECUTOR_USE_FIRECRACKER="$${EXECUTOR_USE_FIRECRACKER}"
 EXECUTOR_DOCKER_REGISTRY_MIRROR_URL="$${EXECUTOR_DOCKER_REGISTRY_MIRROR}"
 EXECUTOR_DOCKER_AUTH_CONFIG="$${EXECUTOR_DOCKER_AUTH_CONFIG}"
+EXECUTOR_CLOUDWATCH_LOG_GROUP="$${CLOUDWATCH_LOG_GROUP_NAME}"
 $${DOCKER_REGISTRY_NODE_EXPORTER_URL_LINE}
 EOF
 
-# Point the host's CloudWatch agent at the configured log group. The executor
-# AMI ships syslog to a fixed "executors" group by default; when a specific
-# (e.g. randomized) log group name is configured we reconfigure the agent at
-# boot so multiple executor deployments in the same account/region don't collide
-# on one shared log group.
-if [ "$${CLOUDWATCH_LOG_GROUP_NAME}" != '' ]; then
+# Executor AMIs with start-cloudwatch-agent start the CloudWatch agent just
+# before the executor, with EXECUTOR_CLOUDWATCH_LOG_GROUP from executor.env, so
+# it never ships to another group. Older AMIs start the agent at boot on the
+# fixed "executors" group, so point it at the configured group here.
+if [ "$${CLOUDWATCH_LOG_GROUP_NAME}" != '' ] && [ ! -x /usr/local/bin/start-cloudwatch-agent ]; then
   CLOUDWATCH_CONFIG_FILE_PATH=/opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json
   if [ -x /usr/local/bin/configure-cloudwatch-agent-log-group ]; then
     # Newer executor AMIs ship a helper that owns the agent config layout.
