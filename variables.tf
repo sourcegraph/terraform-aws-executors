@@ -160,7 +160,7 @@ variable "executor_max_active_time" {
 variable "executor_max_diff_size" {
   type        = string
   default     = ""
-  description = "The maximum size of the diff a batch change workspace may produce, such as 32MB. Empty leaves the executor default of 16MB. Takes effect with executor releases that include sourcegraph/sourcegraph#21109"
+  description = "The maximum size of the diff a batch change workspace may produce, such as 32MB. Empty leaves the executor default of 16MB"
 }
 
 variable "executor_firecracker_num_cpus" {
