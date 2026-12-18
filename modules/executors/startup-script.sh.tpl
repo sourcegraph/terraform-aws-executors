@@ -11,6 +11,7 @@ set -x
 
 # Conditionally set below
 DOCKER_REGISTRY_NODE_EXPORTER_URL_LINE=''
+EXECUTOR_MAX_DIFF_SIZE_LINE=''
 
 # If a docker registry mirror is configured, create a startup script
 # that will configure docker to use the mirror. This requires writing
@@ -80,6 +81,11 @@ SOURCEGRAPH_EXECUTOR_PROXY_PASSWORD=$${SOURCEGRAPH_EXECUTOR_PROXY_PASSWORD//\"/\
 EXECUTOR_DOCKER_AUTH_CONFIG=$${EXECUTOR_DOCKER_AUTH_CONFIG//\\/\\\\}
 EXECUTOR_DOCKER_AUTH_CONFIG=$${EXECUTOR_DOCKER_AUTH_CONFIG//\"/\\\"}
 set -x
+if [ "$${EXECUTOR_MAX_DIFF_SIZE}" != '' ]; then
+  EXECUTOR_MAX_DIFF_SIZE=$${EXECUTOR_MAX_DIFF_SIZE//\\/\\\\}
+  EXECUTOR_MAX_DIFF_SIZE=$${EXECUTOR_MAX_DIFF_SIZE//\"/\\\"}
+  EXECUTOR_MAX_DIFF_SIZE_LINE="EXECUTOR_MAX_DIFF_SIZE=\"$${EXECUTOR_MAX_DIFF_SIZE}\""
+fi
 install -m 600 /dev/null /etc/systemd/system/executor.env
 cat <<EOF >/etc/systemd/system/executor.env
 EXECUTOR_QUEUE_NAME="$${EXECUTOR_QUEUE_NAME}"
@@ -97,6 +103,7 @@ EXECUTOR_USE_FIRECRACKER="$${EXECUTOR_USE_FIRECRACKER}"
 EXECUTOR_DOCKER_REGISTRY_MIRROR_URL="$${EXECUTOR_DOCKER_REGISTRY_MIRROR}"
 EXECUTOR_DOCKER_AUTH_CONFIG="$${EXECUTOR_DOCKER_AUTH_CONFIG}"
 $${DOCKER_REGISTRY_NODE_EXPORTER_URL_LINE}
+$${EXECUTOR_MAX_DIFF_SIZE_LINE}
 EOF
 
 # Point the host's CloudWatch agent at the configured log group. The executor
