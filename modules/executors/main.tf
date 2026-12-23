@@ -7,6 +7,16 @@ locals {
   // Should be split into a queue/queues metric field
   metric_queue_val = var.queue_name != "" ? var.queue_name : replace(local.queue_names, ",", "_")
 
+  # Firecracker needs KVM. Bare metal types have it; virtual types only with
+  # nested virtualization enabled at launch.
+  nested_virtualization = var.use_firecracker && length(regexall("\\.metal", var.machine_type)) == 0
+
+  # Instance types offered in the subnet's availability zone, and the ones this
+  # deployment can use there, to suggest when the plan fails.
+  zone_instance_types   = data.aws_ec2_instance_type_offerings.zone.instance_types
+  usable_instance_types = setintersection(local.zone_instance_types, data.aws_ec2_instance_types.usable.instance_types)
+  usable_families       = join(", ", sort(distinct([for instance_type in local.usable_instance_types : split(".", instance_type)[0]])))
+
   security_group = {
     name = var.randomize_resource_names ? "${local.prefix}executors-${random_id.security_group[0].hex}" : "${var.resource_prefix}SourcegraphExecutorsMetricsAccess"
   }
@@ -21,14 +31,22 @@ locals {
     #   - neither:                  the legacy fixed "executors" name (single fleet)
     name = var.randomize_resource_names ? "${local.prefix}executors-${random_id.cloudwatch_log_group[0].hex}" : (var.resource_prefix != "" ? "${local.prefix}executors" : "executors")
   }
+  # Without randomizing, the IAM role and instance profile keep the legacy
+  # name so existing deployments see no diff.
   iam_instance_profile = {
     name = var.randomize_resource_names ? "${local.prefix}executors-${random_id.iam_instance_profile[0].hex}" : "${local.prefix}_executors"
+  }
+  # IAM caps role names at 64 characters. The short randomized name fits any
+  # resource_prefix up to 42 characters, which covers every prefix the legacy
+  # name allowed.
+  iam_role = {
+    name = var.randomize_resource_names ? "${var.resource_prefix != "" ? "${var.resource_prefix}-" : ""}sg-executors-${substr(random_id.iam_instance_profile[0].hex, 0, 8)}" : "${local.prefix}_executors"
   }
   launch_template = {
     name = var.randomize_resource_names ? "${local.prefix}executors-${random_id.launch_template[0].hex}" : "${local.prefix}executors"
   }
   autoscaling_group = {
-    name = var.randomize_resource_names && local.autoscaling ? "${local.prefix}executors-${random_id.autoscaling_group[0].hex}" : "${local.prefix}executors"
+    name = var.randomize_resource_names ? "${local.prefix}executors-${random_id.autoscaling_group[0].hex}" : "${local.prefix}executors"
   }
   cloudwatch_metric_alarm = {
     in = {
@@ -51,7 +69,7 @@ locals {
 }
 
 resource "aws_iam_role" "ec2-role" {
-  name = "${local.prefix}_executors"
+  name = local.iam_role.name
   path = "/"
 
   permissions_boundary = var.permissions_boundary_arn != "" ? var.permissions_boundary_arn : ""
@@ -71,6 +89,10 @@ resource "aws_iam_role" "ec2-role" {
     ]
 }
 EOF
+
+  lifecycle {
+    create_before_destroy = true
+  }
 }
 
 resource "random_id" "iam_instance_profile" {
@@ -94,6 +116,10 @@ data "aws_iam_policy" "cloudwatch" {
 resource "aws_iam_role_policy_attachment" "cloudwatch" {
   role       = aws_iam_role.ec2-role.name
   policy_arn = data.aws_iam_policy.cloudwatch.arn
+
+  lifecycle {
+    create_before_destroy = true
+  }
 }
 
 data "aws_iam_policy" "ssm" {
@@ -103,6 +129,10 @@ data "aws_iam_policy" "ssm" {
 resource "aws_iam_role_policy_attachment" "ssm" {
   role       = aws_iam_role.ec2-role.name
   policy_arn = data.aws_iam_policy.ssm.arn
+
+  lifecycle {
+    create_before_destroy = true
+  }
 }
 
 # Lets the executor instance read the proxy password from Secrets Manager at
@@ -127,6 +157,10 @@ resource "aws_iam_role_policy" "secret_reader" {
       }],
     )
   })
+
+  lifecycle {
+    create_before_destroy = true
+  }
 }
 
 resource "random_id" "security_group" {
@@ -201,6 +235,38 @@ data "aws_ami" "latest_ami" {
   }
 }
 
+data "aws_subnet" "executor" {
+  id = var.subnet_id
+}
+
+# Checked at plan time, so a type the zone doesn't offer fails the plan instead
+# of leaving an autoscaling group that never launches an instance.
+data "aws_ec2_instance_type_offerings" "zone" {
+  location_type = "availability-zone"
+
+  filter {
+    name   = "location"
+    values = [data.aws_subnet.executor.availability_zone]
+  }
+}
+
+# Instance types the executor AMI can boot on (it is x86_64 only), and, for
+# Firecracker on a virtual type, that support nested virtualization.
+data "aws_ec2_instance_types" "usable" {
+  filter {
+    name   = "processor-info.supported-architecture"
+    values = ["x86_64"]
+  }
+
+  dynamic "filter" {
+    for_each = local.nested_virtualization ? [1] : []
+    content {
+      name   = "processor-info.supported-features"
+      values = ["nested-virtualization"]
+    }
+  }
+}
+
 data "aws_ami" "ami" {
   count       = var.ami_version == "" ? 0 : 1
   most_recent = true
@@ -233,6 +299,13 @@ resource "random_id" "launch_template" {
 # policy.
 resource "aws_launch_template" "executor" {
   instance_type = var.machine_type
+
+  dynamic "cpu_options" {
+    for_each = local.nested_virtualization ? [1] : []
+    content {
+      nested_virtualization = "enabled"
+    }
+  }
 
   # Order of precedence: machine_image > ami_version > latest_ami
   image_id = var.machine_image != "" ? var.machine_image : var.ami_version != "" ? data.aws_ami.ami.0.image_id : data.aws_ami.latest_ami.0.image_id
@@ -317,6 +390,16 @@ resource "aws_launch_template" "executor" {
     precondition {
       condition     = (var.sourcegraph_executor_proxy_password != "") != (var.sourcegraph_executor_proxy_password_secret_name != "")
       error_message = "Set exactly one of sourcegraph_executor_proxy_password or sourcegraph_executor_proxy_password_secret_name."
+    }
+
+    precondition {
+      condition     = contains(local.zone_instance_types, var.machine_type)
+      error_message = "machine_type ${var.machine_type} is not offered in availability zone ${data.aws_subnet.executor.availability_zone}. x86_64 instance type families offered there${local.nested_virtualization ? " that support nested virtualization, for Firecracker" : ""}: ${local.usable_families}.${local.nested_virtualization ? " Or use a *.metal type offered there." : ""}"
+    }
+
+    precondition {
+      condition     = !contains(local.zone_instance_types, var.machine_type) || contains(local.usable_instance_types, var.machine_type)
+      error_message = local.nested_virtualization ? "use_firecracker needs KVM, but machine_type ${var.machine_type} is not bare metal and does not support nested virtualization. Instance type families in availability zone ${data.aws_subnet.executor.availability_zone} that support it: ${local.usable_families}. Or use a *.metal type." : "machine_type ${var.machine_type} is not x86_64, which the executor AMI needs. x86_64 instance type families in availability zone ${data.aws_subnet.executor.availability_zone}: ${local.usable_families}."
     }
   }
 
