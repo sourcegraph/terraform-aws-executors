@@ -1,6 +1,6 @@
 # Single executor example
 
-This example uses the [root module](https://registry.terraform.io/modules/sourcegraph/executors/aws/{{ .Release.Version }}) that provisions a network, a Docker registry mirror, and a set of resources to run _one_ type of executor. To provision more than one type of executor (multiple queues or multiple environments), see the following `multiple-executors` example.
+This example uses the [root module](https://registry.terraform.io/modules/sourcegraph/executors/aws/{{ .Release.Version }}) that provisions a network, a Docker registry mirror, and a set of resources to run _one_ type of executor. The network and mirror are optional; see `deploy_network` and `deploy_docker_mirror`. To provision more than one type of executor (multiple queues or multiple environments), see the following `multiple-executors` example.
 
 The following variables must be supplied:
 
