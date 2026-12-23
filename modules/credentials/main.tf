@@ -29,5 +29,6 @@ EOF
 }
 
 resource "aws_iam_access_key" "metric_writer" {
-  user = aws_iam_user.metric_writer.name
+  count = var.create_access_key ? 1 : 0
+  user  = aws_iam_user.metric_writer.name
 }
