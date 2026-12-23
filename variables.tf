@@ -1,6 +1,31 @@
 variable "availability_zone" {
   type        = string
-  description = "The availability zone to create the instance in."
+  default     = ""
+  description = "The availability zone for the subnet this module creates. Ignored when deploy_network is false. Empty lets AWS choose."
+}
+
+variable "deploy_network" {
+  type        = bool
+  default     = true
+  description = "Whether to create a VPC and subnet for the executors and Docker mirror. Set to false to run them in subnet_id instead."
+}
+
+variable "subnet_id" {
+  type        = string
+  default     = ""
+  description = "The existing subnet to run the executors and Docker mirror in when deploy_network is false; setting it with deploy_network = true fails the plan. It can come from a resource in the same configuration. Its route table must give the instances internet access; private_networking then only decides whether they get public IPs."
+}
+
+variable "docker_registry_mirror" {
+  type        = string
+  default     = ""
+  description = "The URL of an existing Docker registry mirror, such as http://10.0.1.4:5000, for the executors to use. Only used when deploy_docker_mirror is false; setting it with deploy_docker_mirror = true fails the plan. The mirror must allow port 5000 from the executors' subnet."
+}
+
+variable "deploy_docker_mirror" {
+  type        = bool
+  default     = true
+  description = "Whether to deploy the Docker registry mirror and point the executors at it. Set to false when executors should use docker_registry_mirror, or pull straight from the public registries."
 }
 
 variable "docker_mirror_machine_ami" {
@@ -11,7 +36,7 @@ variable "docker_mirror_machine_ami" {
 
 variable "docker_mirror_machine_type" {
   type        = string
-  default     = "m5.large" // 2 vCPU, 8GB
+  default     = "m7i.large" // 2 vCPU, 8GB
   description = "Docker registry mirror node machine type."
 }
 
@@ -29,8 +54,8 @@ variable "docker_mirror_disk_iops" {
 
 variable "docker_mirror_static_ip" {
   type        = string
-  default     = "10.0.1.4"
-  description = "The IP to statically assign to the instance. Should be internal."
+  default     = ""
+  description = "A private IP in the executor subnet to assign to the Docker mirror. Leave empty to let AWS pick a free one."
 }
 
 variable "docker_mirror_ssh_access_cidr_range" {
@@ -59,14 +84,14 @@ variable "executor_machine_image" {
 
 variable "executor_machine_type" {
   type        = string
-  default     = "c5n.metal" // 72 vCPU, 192GB
-  description = "Executor node machine type."
+  default     = "m8i.2xlarge" // 8 vCPU, 32GB
+  description = "Executor node machine type. The default matches the 8 vCPU / 32 GB shape Sourcegraph Cloud runs executors on. With use_firecracker, the type must be bare metal or support nested virtualization (Intel M7i/M8i/C7i/C8i/R7i/R8i/I7i/X8i and their -flex and -id variants); the module checks this against the EC2 API at plan time and enables nested virtualization on virtual types."
 }
 
 variable "executor_boot_disk_size" {
   type        = number
-  default     = 100 // 100GB
-  description = "Executor node disk size in GB"
+  default     = 100
+  description = "Executor node gp3 root volume size in GB. The volume does not grow on its own; changing this creates a new launch template version, and new instances expand the filesystem to fill the volume at first boot."
 }
 
 variable "executor_boot_disk_iops" {
@@ -141,7 +166,7 @@ variable "executor_maximum_runtime_per_job" {
 
 variable "executor_maximum_num_jobs" {
   type        = number
-  default     = 18
+  default     = 2
   description = "The number of jobs to run concurrently per executor instance"
 }
 
@@ -216,7 +241,7 @@ variable "executor_max_replicas" {
 
 variable "executor_jobs_per_instance_scaling" {
   type        = number
-  default     = 360
+  default     = 20
   description = "The amount of jobs a single instance should have in queue. Used for autoscaling."
 }
 
@@ -240,7 +265,7 @@ variable "security_group_id" {
 variable "executor_docker_auth_config" {
   type        = string
   default     = ""
-  description = "If provided, this docker auth config file will be used to authorize image pulls. See [Using private registries](https://docs.sourcegraph.com/admin/deploy_executors#using-private-registries) for how to configure."
+  description = "If provided, this docker auth config file will be used to authorize image pulls. See [Using private registries](https://sourcegraph.com/docs/self-hosted/executors/private-registries) for how to configure."
   sensitive   = true
 }
 

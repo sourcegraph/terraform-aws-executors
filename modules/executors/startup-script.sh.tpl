@@ -12,9 +12,7 @@ set -x
 # Conditionally set below
 DOCKER_REGISTRY_NODE_EXPORTER_URL_LINE=''
 
-# If a docker registry mirror is configured, create a startup script
-# that will configure docker to use the mirror. This requires writing
-# a docker configuration file and restarting the service.
+# If a docker registry mirror is configured, let the jobs reach it.
 if [ "$${EXECUTOR_DOCKER_REGISTRY_MIRROR}" != '' ]; then
   # Allow access to the docker registry from the VM.
   IP=$(echo $${EXECUTOR_DOCKER_REGISTRY_MIRROR} | grep -oE '//(.*?):' | sed 's/[\/:]//g')
@@ -27,6 +25,25 @@ if [ "$${EXECUTOR_DOCKER_REGISTRY_MIRROR}" != '' ]; then
 
   if [ "$${DOCKER_REGISTRY_NODE_EXPORTER_URL}" != '' ]; then
     DOCKER_REGISTRY_NODE_EXPORTER_URL_LINE="DOCKER_REGISTRY_NODE_EXPORTER_URL=$${DOCKER_REGISTRY_NODE_EXPORTER_URL}"
+  fi
+
+  # In Firecracker mode the executor hands the mirror URL to the docker daemon
+  # inside each VM. In docker mode jobs run on this host's daemon, which only
+  # knows about the mirror if its own config says so. Add the mirror to
+  # whatever settings the AMI wrote, rather than replacing them.
+  if [ "$${EXECUTOR_USE_FIRECRACKER}" != 'true' ]; then
+    python3 - "$${EXECUTOR_DOCKER_REGISTRY_MIRROR}" <<'EOF'
+import json, os, sys
+path = "/etc/docker/daemon.json"
+config = {}
+if os.path.exists(path):
+    with open(path) as daemon_json:
+        config = json.load(daemon_json)
+config["registry-mirrors"] = [sys.argv[1]]
+with open(path, "w") as daemon_json:
+    json.dump(config, daemon_json)
+EOF
+    systemctl restart docker
   fi
 fi
 

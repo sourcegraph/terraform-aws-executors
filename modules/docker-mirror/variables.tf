@@ -16,7 +16,7 @@ variable "machine_ami" {
 
 variable "machine_type" {
   type        = string
-  default     = "m5n.large" // 2 vCPU, 8GB
+  default     = "m7i.large" // 2 vCPU, 8GB
   description = "Docker registry mirror node machine type."
 }
 
@@ -57,7 +57,8 @@ variable "disk_throughput" {
 
 variable "static_ip" {
   type        = string
-  description = "The IP to statically assign to the instance. Should be internal."
+  default     = ""
+  description = "A private IP in the subnet to assign to the mirror. Leave empty to let AWS pick a free one; the private_ip output has it either way."
 }
 
 variable "ssh_access_cidr_range" {
