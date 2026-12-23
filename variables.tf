@@ -182,6 +182,12 @@ variable "executor_max_active_time" {
   description = "The maximum time that can be spent by the worker dequeueing records to be handled"
 }
 
+variable "executor_max_diff_size" {
+  type        = string
+  default     = ""
+  description = "The maximum size of the diff a batch change workspace may produce, such as 32MB. Empty leaves the executor default of 16MB"
+}
+
 variable "executor_firecracker_num_cpus" {
   type        = number
   default     = 4
