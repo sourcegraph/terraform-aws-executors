@@ -16,7 +16,7 @@ variable "machine_ami" {
 
 variable "machine_type" {
   type        = string
-  default     = "m5n.large" // 2 vCPU, 8GB
+  default     = "m7i.large" // 2 vCPU, 8GB
   description = "Docker registry mirror node machine type."
 }
 
