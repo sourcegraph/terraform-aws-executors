@@ -1,7 +1,6 @@
 locals {
-  region                  = "us-west-2"
-  availability_zone       = "us-west-2a"
-  docker_mirror_static_ip = "10.0.1.4"
+  region            = "us-west-2"
+  availability_zone = "us-west-2a"
 }
 
 module "networking" {
@@ -16,7 +15,6 @@ module "docker-mirror" {
 
   vpc_id                   = module.networking.vpc_id
   subnet_id                = module.networking.subnet_id
-  static_ip                = local.docker_mirror_static_ip
   instance_tag_prefix      = "prod"
   randomize_resource_names = true
 }
@@ -32,8 +30,8 @@ module "executors-codeintel" {
   sourcegraph_executor_proxy_password = "hunter2"
   queue_name                          = "codeintel"
   metrics_environment_label           = "prod"
-  docker_registry_mirror              = "http://${local.docker_mirror_static_ip}:5000"
-  #   docker_registry_mirror_node_exporter_url = "http://${local.docker_mirror_static_ip}:9999"
+  docker_registry_mirror              = "http://${module.docker-mirror.private_ip}:5000"
+  #   docker_registry_mirror_node_exporter_url = "http://${module.docker-mirror.private_ip}:9999"
   use_firecracker          = true
   randomize_resource_names = true
 }
@@ -49,8 +47,8 @@ module "executors-batches" {
   sourcegraph_executor_proxy_password = "hunter2"
   queue_name                          = "batches"
   metrics_environment_label           = "prod"
-  docker_registry_mirror              = "http://${local.docker_mirror_static_ip}:5000"
-  #   docker_registry_mirror_node_exporter_url = "http://${local.docker_mirror_static_ip}:9999"
+  docker_registry_mirror              = "http://${module.docker-mirror.private_ip}:5000"
+  #   docker_registry_mirror_node_exporter_url = "http://${module.docker-mirror.private_ip}:9999"
   use_firecracker          = true
   randomize_resource_names = true
 }
