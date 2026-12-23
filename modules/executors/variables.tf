@@ -209,6 +209,25 @@ variable "docker_registry_mirror_node_exporter_url" {
   description = "A URL to a docker registry mirror node exporter to scrape (optional)"
 }
 
+variable "firecracker_allowed_private_destinations" {
+  type = list(object({
+    cidr  = string
+    ports = list(number)
+  }))
+  default     = []
+  description = "Private CIDRs and TCP ports that Firecracker VMs may reach, such as a Sourcegraph frontend on a private IP. Executors block VMs from private networks (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16), so job steps that call private services fail unless listed here. Up to 15 ports per entry. Docker mode does not block private networks."
+
+  validation {
+    condition = alltrue([
+      for destination in var.firecracker_allowed_private_destinations :
+      can(cidrnetmask(destination.cidr)) &&
+      length(destination.ports) >= 1 && length(destination.ports) <= 15 &&
+      alltrue([for port in destination.ports : port >= 1 && port <= 65535 && floor(port) == port])
+    ])
+    error_message = "Each entry needs an IPv4 CIDR and 1 to 15 TCP ports between 1 and 65535."
+  }
+}
+
 variable "assign_public_ip" {
   type        = bool
   default     = true
